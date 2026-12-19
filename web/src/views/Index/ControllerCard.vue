@@ -62,7 +62,10 @@
 
                 <!-- Shared Screencap Method -->
                 <UFormField name="screencap" :label="t('controller.screencapMethod')">
-                    <USelect v-model="desktopScreencap" :items="screencapMethods" class="w-full" arrow />
+                    <div class="flex gap-2">
+                        <USelect v-model="desktopScreencap" :items="screencapMethods" class="min-w-0 flex-1" arrow />
+                        <DisplaySettings />
+                    </div>
                 </UFormField>
 
                 <!-- Win32 独有：Mouse + Keyboard -->
@@ -90,6 +93,7 @@
 </template>
 
 <script setup lang="ts">
+import DisplaySettings from './controller/DisplaySettings.vue'
 import { computed, ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ADB from './controller/ADB.vue'
@@ -336,7 +340,7 @@ async function onConnect() {
                 gamepad_type: gamepadType.value,
             }
 
-        const result = await connectController(params)
+        const result = await connectController({ ...params, ...controllerStore.display })
         if (!result.succeed) {
             console.error(`[${type}] Connect failed:`, result.msg)
             toast.add({

@@ -10,6 +10,7 @@
             <UTooltip :text="t('common.disconnect')">
                 <UButton color="error" variant="outline" icon="i-lucide-unlink" size="xl" @click="onDisconnect" />
             </UTooltip>
+            <DisplaySettings />
         </div>
 
         <!-- PlayCover Configuration -->
@@ -25,6 +26,7 @@
 </template>
 
 <script setup lang="ts">
+import DisplaySettings from './DisplaySettings.vue'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { connectController, disconnectController } from '@/api/http'
@@ -93,7 +95,7 @@ async function onConnect() {
             playcover_uuid: playcoverUuid.value.trim(),
         }
 
-        const result = await connectController(params)
+        const result = await connectController({ ...params, ...controllerStore.display })
         if (!result.succeed) {
             console.error('[PlayCover] Connect failed:', result.msg)
             toast.add({

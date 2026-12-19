@@ -1,7 +1,6 @@
 package maaservice
 
 import (
-	"fmt"
 	"sync/atomic"
 
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
@@ -71,11 +70,9 @@ func (s *ResourceService) LoadBundles(paths []string) LoadResult {
 
 	for _, p := range paths {
 		resourceServiceLog.Info().Str("path", p).Msg("loading bundle")
-		job := res.PostBundle(p)
-		job.Wait()
-
-		if !job.Success() {
-			resourceServiceLog.Warn().Str("path", p).Str("status", fmt.Sprintf("%v", job.Status())).Msg("bundle load failed")
+		job, err := res.PostBundle(p)
+		if err != nil || !job.Wait().Success() {
+			resourceServiceLog.Warn().Err(err).Str("path", p).Msg("bundle load failed")
 			s.resource.Store(nil)
 			return LoadResult{Success: false, FailedPath: p}
 		}

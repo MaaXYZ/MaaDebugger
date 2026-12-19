@@ -30,6 +30,7 @@ type rawInterfaceFile struct {
 }
 
 type rawInterfaceCtrl struct {
+	displayOptions
 	Name               string               `json:"name"`
 	Type               string               `json:"type"`
 	AttachResourcePath []string             `json:"attach_resource_path"`
@@ -167,6 +168,7 @@ type interfaceParseResponse struct {
 }
 
 type interfaceControllerItem struct {
+	displayOptions
 	Name                string   `json:"name"`
 	Type                string   `json:"type"`
 	ClassRegex          string   `json:"class_regex,omitempty"`
@@ -305,7 +307,11 @@ func parseInterfaceFile(interfacePath string) (*interfaceParseResponse, error) {
 	result.LocaleValues = localeValues
 
 	for _, item := range raw.Controller {
+		if _, err := item.screenshotOption(); err != nil {
+			return nil, fmt.Errorf("controller %q: %w", item.Name, err)
+		}
 		candidate := interfaceControllerItem{
+			displayOptions:      item.displayOptions,
 			Name:                item.Name,
 			Type:                strings.ToLower(strings.TrimSpace(item.Type)),
 			AttachResourcePaths: resolvePaths(baseDir, item.AttachResourcePath),

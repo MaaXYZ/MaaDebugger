@@ -1,5 +1,7 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import type { DisplayOptions } from "@/types/api";
+import type { InterfaceControllerCandidate } from "@/types/interface";
 
 export const DEFAULT_ADB_SCREENCAP = "18446744073709551559";
 export const DEFAULT_ADB_INPUT = "18446744073709551607";
@@ -32,6 +34,14 @@ export const useControllerStore = defineStore(
     // 控制器类型
     const controllerType = ref("adb");
     const interfaceControllerName = ref("");
+
+    const displayByType = ref<Record<string, DisplayOptions>>({});
+    const display = computed({
+      get: () => displayByType.value[controllerType.value] ?? {},
+      set: (value: DisplayOptions) => {
+        displayByType.value[controllerType.value] = value;
+      },
+    });
 
     // --- ADB 配置 ---
     const adbPath = ref("");
@@ -132,13 +142,7 @@ export const useControllerStore = defineStore(
       wlrootSocketPath.value = config.socketPath;
     }
 
-    function applyInterfaceController(candidate: {
-      name: string;
-      type: string;
-      class_regex?: string;
-      window_regex?: string;
-      uuid?: string;
-    }) {
+    function applyInterfaceController(candidate: InterfaceControllerCandidate) {
       const normalizedType = candidate.type.trim().toLowerCase();
       interfaceControllerName.value = candidate.name?.trim?.() ?? "";
 
@@ -152,6 +156,8 @@ export const useControllerStore = defineStore(
       }
 
       controllerType.value = normalizedType;
+      const { display_short_side, display_long_side, display_expand, display_raw } = candidate;
+      display.value = { display_short_side, display_long_side, display_expand, display_raw };
 
       if (normalizedType === "win32" || normalizedType === "gamepad") {
         desktopClassFilter.value = candidate.class_regex?.trim?.() ?? "";
@@ -168,6 +174,8 @@ export const useControllerStore = defineStore(
     return {
       controllerType,
       interfaceControllerName,
+      displayByType,
+      display,
       // ADB
       adbPath,
       adbAddress,

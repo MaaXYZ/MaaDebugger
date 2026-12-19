@@ -3,7 +3,7 @@ module github.com/MaaXYZ/MaaDebugger
 go 1.26.0
 
 require (
-	github.com/MaaXYZ/maa-framework-go/v4 v4.0.0-beta.17
+	github.com/MaaXYZ/maa-framework-go/v4 v4.0.0
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/mattn/go-colorable v0.1.14
@@ -14,6 +14,6 @@ require (
 )
 
 require (
-	github.com/ebitengine/purego v0.10.0 // indirect
+	github.com/ebitengine/purego v0.11.1 // indirect
 	github.com/mattn/go-isatty v0.0.20 // indirect
 )

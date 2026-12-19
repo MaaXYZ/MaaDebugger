@@ -1,10 +1,12 @@
+import type { DisplayOptions } from "./api";
+
 export interface InterfaceResolvedPath {
   source: string;
   path: string;
   exists: boolean;
 }
 
-export interface InterfaceControllerCandidate {
+export interface InterfaceControllerCandidate extends DisplayOptions {
   name: string;
   type: string;
   class_regex?: string;
