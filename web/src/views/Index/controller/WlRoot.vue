@@ -10,6 +10,7 @@
             <UTooltip :text="t('common.disconnect')">
                 <UButton color="error" variant="outline" icon="i-lucide-unlink" size="xl" @click="onDisconnect" />
             </UTooltip>
+            <DisplaySettings />
         </div>
 
         <!-- WlRoot Configuration -->
@@ -20,6 +21,7 @@
 </template>
 
 <script lang="ts" setup>
+import DisplaySettings from "./DisplaySettings.vue"
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { connectController, disconnectController } from '@/api/http'
@@ -69,7 +71,7 @@ async function onConnect() {
             wlroot_socket_path: normalizedSocketPath,
         }
 
-        const result = await connectController(params)
+        const result = await connectController({ ...params, ...controllerStore.display })
         if (!result.succeed) {
             console.error('[WlRoot] Connect failed:', result.msg)
             toast.add({

@@ -1,0 +1,48 @@
+package httpapi
+
+import (
+	"fmt"
+
+	maa "github.com/MaaXYZ/maa-framework-go/v4"
+)
+
+// displayOptions uses the same mutually exclusive fields for PI imports and manual connections.
+type displayOptions struct {
+	ShortSide *int32  `json:"display_short_side,omitempty"`
+	LongSide  *int32  `json:"display_long_side,omitempty"`
+	Expand    []int32 `json:"display_expand,omitempty"`
+	Raw       bool    `json:"display_raw,omitempty"`
+}
+
+func (d displayOptions) screenshotOption() (maa.ScreenshotOption, error) {
+	modes := 0
+	for _, enabled := range []bool{d.ShortSide != nil, d.LongSide != nil, d.Expand != nil, d.Raw} {
+		if enabled {
+			modes++
+		}
+	}
+	if modes > 1 {
+		return nil, fmt.Errorf("screenshot scaling modes are mutually exclusive")
+	}
+	switch {
+	case d.ShortSide != nil:
+		if *d.ShortSide <= 0 {
+			return nil, fmt.Errorf("display_short_side must be positive")
+		}
+		return maa.WithScreenshotTargetShortSide(*d.ShortSide), nil
+	case d.LongSide != nil:
+		if *d.LongSide <= 0 {
+			return nil, fmt.Errorf("display_long_side must be positive")
+		}
+		return maa.WithScreenshotTargetLongSide(*d.LongSide), nil
+	case d.Expand != nil:
+		if len(d.Expand) != 2 || d.Expand[0] <= 0 || d.Expand[1] <= 0 {
+			return nil, fmt.Errorf("display_expand requires a positive width and height")
+		}
+		return maa.WithScreenshotTargetExpand(d.Expand[0], d.Expand[1]), nil
+	case d.Raw:
+		return maa.WithScreenshotUseRawSize(true), nil
+	default:
+		return nil, nil
+	}
+}

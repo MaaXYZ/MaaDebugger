@@ -265,6 +265,7 @@ func (r *router) handleConfigMerge(w http.ResponseWriter, req *http.Request) {
 type configMergePayload map[string]json.RawMessage
 
 type controllerConnectRequest struct {
+	displayOptions
 	Type                 string `json:"type"`
 	AdbPath              string `json:"adb_path"`
 	AdbAddress           string `json:"adb_address"`
@@ -435,6 +436,12 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 		return
 	}
 
+	option, err := payload.screenshotOption()
+	if err != nil {
+		response.Fail(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
 	// 设置 connecting 状态并广播
 	r.deps.StatusStore.SetController("connecting")
 	r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
@@ -460,9 +467,8 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 			Msg("connecting controller")
 
 		result = r.deps.ControllerService.ConnectAdb(
-			adbPath, adbAddress, screencapMethod, inputMethod, adbConfig,
+			adbPath, adbAddress, screencapMethod, inputMethod, adbConfig, option,
 		)
-		// r.deps.ControllerService.Controller().SetScreenshot(maa.WithScreenshotUseRawSize(true))
 
 	case "win32":
 		hwnd := strings.TrimSpace(payload.Hwnd)
@@ -486,9 +492,8 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 			Msg("connecting controller")
 
 		result = r.deps.ControllerService.ConnectWin32(
-			hwnd, screencapMethod, mouseMethod, keyboardMethod,
+			hwnd, screencapMethod, mouseMethod, keyboardMethod, option,
 		)
-		// r.deps.ControllerService.Controller().SetScreenshot(maa.WithScreenshotUseRawSize(true))
 
 	case "gamepad":
 		hwnd := strings.TrimSpace(payload.Hwnd)
@@ -510,9 +515,8 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 			Msg("connecting controller")
 
 		result = r.deps.ControllerService.ConnectGamepad(
-			hwnd, screencapMethod, gamepadType,
+			hwnd, screencapMethod, gamepadType, option,
 		)
-		// r.deps.ControllerService.Controller().SetScreenshot(maa.WithScreenshotUseRawSize(true))
 
 	case "playcover":
 		address := strings.TrimSpace(payload.PlayCoverAddress)
@@ -531,8 +535,7 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 			Str("uuid", uuid).
 			Msg("connecting controller")
 
-		result = r.deps.ControllerService.ConnectPlayCover(address, uuid)
-		// r.deps.ControllerService.Controller().SetScreenshot(maa.WithScreenshotUseRawSize(true))
+		result = r.deps.ControllerService.ConnectPlayCover(address, uuid, option)
 
 	case "wlroot":
 		wlrSocketPath := strings.TrimSpace(payload.WlrootSocketPath)
@@ -549,8 +552,7 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 			Str("socket_path", wlrSocketPath).
 			Msg("connecting controller")
 
-		result = r.deps.ControllerService.ConnectWlRoot(wlrSocketPath)
-		// r.deps.ControllerService.Controller().SetScreenshot(maa.WithScreenshotUseRawSize(true))
+		result = r.deps.ControllerService.ConnectWlRoot(wlrSocketPath, option)
 
 	case "custom":
 		// TODO

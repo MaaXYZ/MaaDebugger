@@ -33,7 +33,10 @@
         </UFormField>
 
         <UFormField name="screencap" :label="t('adb.screencapMethod')">
-            <USelect v-model="config.screencap_method" :items="screencapMethods" class="w-full" arrow />
+            <div class="flex gap-2">
+                <USelect v-model="config.screencap_method" :items="screencapMethods" class="min-w-0 flex-1" arrow />
+                <DisplaySettings />
+            </div>
         </UFormField>
 
         <UFormField name="input" :label="t('adb.inputMethod')">
@@ -51,6 +54,7 @@
 </template>
 
 <script setup lang="ts">
+import DisplaySettings from './DisplaySettings.vue'
 import { ref, reactive, watch, computed, onMounted, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { detectAdbDevices, connectController, disconnectController, getControllerMethod } from '@/api/http'
@@ -169,7 +173,7 @@ async function doConnect(params: ConnectControllerRequest): Promise<boolean> {
 
     connecting.value = true
     try {
-        const result = await connectController(params)
+        const result = await connectController({ ...params, ...controllerStore.display })
         if (!result.succeed) {
             console.error('[ADB] Connect failed:', result.msg)
             toast.add({

@@ -1,6 +1,7 @@
 package maaservice
 
 import (
+	"encoding/json"
 	"fmt"
 	"strconv"
 	"strings"
@@ -48,6 +49,7 @@ type ConnectControllerResult struct {
 // ConnectAdb 连接 ADB 设备。
 func (s *ControllerService) ConnectAdb(
 	adbPath, address, screencapMethod, inputMethod, config string,
+	option maa.ScreenshotOption,
 ) ConnectControllerResult {
 	maaServiceLog.Info().
 		Str("adb_path", adbPath).
@@ -88,25 +90,13 @@ func (s *ControllerService) ConnectAdb(
 		return ConnectControllerResult{Error: fmt.Sprintf("create adb controller failed: %v", err)}
 	}
 
-	maaServiceLog.Info().Msg("adb controller created, posting connection")
-	ctrl.PostConnect().Wait()
-
-	connected := ctrl.Connected()
-	maaServiceLog.Info().Bool("connected", connected).Msg("adb post-connect completed")
-
-	if !connected {
-		ctrl.Destroy()
-		errMsg := fmt.Sprintf("failed to connect ADB: %s", address)
-		maaServiceLog.Warn().Str("address", address).Msg("adb connect returned disconnected")
-		return ConnectControllerResult{Error: errMsg}
-	}
-
-	return s.finishConnect(ctrl, ADB, maaServiceLog.Info().Str("address", address), "adb controller connected")
+	return s.finishConnect(ctrl, ADB, option, maaServiceLog.Info().Str("address", address))
 }
 
 // ConnectWin32 连接 Win32 控制器。
 func (s *ControllerService) ConnectWin32(
 	hwndStr, screencapMethod, mouseMethod, keyboardMethod string,
+	option maa.ScreenshotOption,
 ) ConnectControllerResult {
 	maaServiceLog.Info().
 		Str("hwnd", hwndStr).
@@ -158,25 +148,13 @@ func (s *ControllerService) ConnectWin32(
 		return ConnectControllerResult{Error: fmt.Sprintf("create win32 controller failed: %v", err)}
 	}
 
-	maaServiceLog.Info().Msg("win32 controller created, posting connection")
-	ctrl.PostConnect().Wait()
-
-	connected := ctrl.Connected()
-	maaServiceLog.Info().Bool("connected", connected).Msg("win32 post-connect completed")
-
-	if !connected {
-		ctrl.Destroy()
-		errMsg := fmt.Sprintf("failed to connect Win32 hwnd: %s", hwndStr)
-		maaServiceLog.Warn().Str("hwnd", hwndStr).Msg("win32 connect returned disconnected")
-		return ConnectControllerResult{Error: errMsg}
-	}
-
-	return s.finishConnect(ctrl, Win32, maaServiceLog.Info().Str("hwnd", hwndStr), "win32 controller connected")
+	return s.finishConnect(ctrl, Win32, option, maaServiceLog.Info().Str("hwnd", hwndStr))
 }
 
 // ConnectGamepad 连接 Gamepad 控制器。
 func (s *ControllerService) ConnectGamepad(
 	hwndStr, screencapMethod, gamepadTypeStr string,
+	option maa.ScreenshotOption,
 ) ConnectControllerResult {
 	maaServiceLog.Info().
 		Str("hwnd", hwndStr).
@@ -213,25 +191,13 @@ func (s *ControllerService) ConnectGamepad(
 		return ConnectControllerResult{Error: fmt.Sprintf("create gamepad controller failed: %v", err)}
 	}
 
-	maaServiceLog.Info().Msg("gamepad controller created, posting connection")
-	ctrl.PostConnect().Wait()
-
-	connected := ctrl.Connected()
-	maaServiceLog.Info().Bool("connected", connected).Msg("gamepad post-connect completed")
-
-	if !connected {
-		ctrl.Destroy()
-		errMsg := fmt.Sprintf("failed to connect Gamepad hwnd: %s", hwndStr)
-		maaServiceLog.Warn().Str("hwnd", hwndStr).Msg("gamepad connect returned disconnected")
-		return ConnectControllerResult{Error: errMsg}
-	}
-
-	return s.finishConnect(ctrl, Gamepad, maaServiceLog.Info().Str("hwnd", hwndStr), "gamepad controller connected")
+	return s.finishConnect(ctrl, Gamepad, option, maaServiceLog.Info().Str("hwnd", hwndStr))
 }
 
 // ConnectPlayCover 连接 PlayCover 控制器。
 func (s *ControllerService) ConnectPlayCover(
 	address, uuid string,
+	option maa.ScreenshotOption,
 ) ConnectControllerResult {
 	maaServiceLog.Info().
 		Str("address", address).
@@ -248,23 +214,10 @@ func (s *ControllerService) ConnectPlayCover(
 		return ConnectControllerResult{Error: fmt.Sprintf("create PlayCover controller failed: %v", err)}
 	}
 
-	maaServiceLog.Info().Msg("playcover controller created, posting connection")
-	ctrl.PostConnect().Wait()
-
-	connected := ctrl.Connected()
-	maaServiceLog.Info().Bool("connected", connected).Msg("playcover post-connect completed")
-
-	if !connected {
-		ctrl.Destroy()
-		errMsg := fmt.Sprintf("failed to connect PlayCover: %s", address)
-		maaServiceLog.Warn().Str("address", address).Msg("playcover connect returned disconnected")
-		return ConnectControllerResult{Error: errMsg}
-	}
-
-	return s.finishConnect(ctrl, PlayCover, maaServiceLog.Info().Str("address", address).Str("uuid", uuid), "playcover controller connected")
+	return s.finishConnect(ctrl, PlayCover, option, maaServiceLog.Info().Str("address", address).Str("uuid", uuid))
 }
 
-func (s *ControllerService) ConnectWlRoot(wlrSocketPath string) ConnectControllerResult {
+func (s *ControllerService) ConnectWlRoot(wlrSocketPath string, option maa.ScreenshotOption) ConnectControllerResult {
 	wlrSocketPath = strings.TrimSpace(wlrSocketPath)
 	if wlrSocketPath == "" {
 		return ConnectControllerResult{Error: "socket path is required"}
@@ -273,41 +226,52 @@ func (s *ControllerService) ConnectWlRoot(wlrSocketPath string) ConnectControlle
 	maaServiceLog.Info().Str("socket_path", wlrSocketPath).Msg("connect wlroot request")
 
 	maaServiceLog.Info().Msg("creating wlroot controller")
-	ctrl, err := maa.NewWlRootsController(wlrSocketPath, false) // TODO: provide `useWin32VkCode` option
+	config, err := json.Marshal(map[string]any{
+		"wlr_socket_path":  wlrSocketPath,
+		"screencap_method": 1, // MaaLinuxScreencapMethod_Wlr
+		"input_method":     1, // MaaLinuxInputMethod_Wlr
+	})
+	if err != nil {
+		return ConnectControllerResult{Error: err.Error()}
+	}
+	ctrl, err := maa.NewLinuxController(string(config))
 	if err != nil {
 		maaServiceLog.Error().Err(err).Str("socket_path", wlrSocketPath).Msg("create wlroot controller failed")
 		return ConnectControllerResult{Error: fmt.Sprintf("create WlRoot controller failed: %v", err)}
 	}
 
-	maaServiceLog.Info().Msg("wlroot controller created, posting connection")
-	ctrl.PostConnect().Wait()
-
-	connected := ctrl.Connected()
-	maaServiceLog.Info().Bool("connected", connected).Msg("wlroot post-connect completed")
-
-	if !connected {
-		ctrl.Destroy()
-		errMsg := fmt.Sprintf("failed to connect WlRoot: %s", wlrSocketPath)
-		maaServiceLog.Warn().Str("socket_path", wlrSocketPath).Msg("wlroot connect returned disconnected")
-		return ConnectControllerResult{Error: errMsg}
-	}
-
-	return s.finishConnect(ctrl, WlRoot, maaServiceLog.Info().Str("socket_path", wlrSocketPath), "wlroot controller connected")
+	return s.finishConnect(ctrl, WlRoot, option, maaServiceLog.Info().Str("socket_path", wlrSocketPath))
 }
 
 func (s *ControllerService) finishConnect(
 	ctrl *maa.Controller,
 	controllerType ControllerType,
+	option maa.ScreenshotOption,
 	event *zerolog.Event,
-	successMsg string,
 ) ConnectControllerResult {
+	if option != nil {
+		if err := ctrl.SetScreenshot(option); err != nil {
+			ctrl.Destroy()
+			return ConnectControllerResult{Error: fmt.Sprintf("set screenshot scaling: %v", err)}
+		}
+	}
+	job, err := ctrl.PostConnect()
+	if err != nil {
+		ctrl.Destroy()
+		return ConnectControllerResult{Error: fmt.Sprintf("post %s connection: %v", controllerType, err)}
+	}
+	if !job.Wait().Success() || !ctrl.Connected() {
+		ctrl.Destroy()
+		return ConnectControllerResult{Error: fmt.Sprintf("failed to connect %s controller", controllerType)}
+	}
+
 	if old := s.controller.Swap(ctrl); old != nil {
 		maaServiceLog.Info().Str("type", string(controllerType)).Msg("destroying previous controller")
 		old.Destroy()
 	}
 
 	s.controllerType = controllerType
-	event.Msg(successMsg)
+	event.Str("type", string(controllerType)).Msg("controller connected")
 	return ConnectControllerResult{Success: true}
 }
 

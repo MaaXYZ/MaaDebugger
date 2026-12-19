@@ -42,11 +42,18 @@ export interface Win32WindowInfo {
   class_name: string;
 }
 
+export interface DisplayOptions {
+  display_short_side?: number;
+  display_long_side?: number;
+  display_expand?: [number, number];
+  display_raw?: boolean;
+}
+
 /**
  * Controller 连接请求
  * @see server/internal/httpapi/router.go — handleControllerConnect
  */
-export interface ConnectControllerRequest {
+export interface ConnectControllerRequest extends DisplayOptions {
   type: "adb" | "win32" | "gamepad" | "playcover" | "wlroot" | "custom";
 
   // ADB 参数

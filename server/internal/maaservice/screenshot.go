@@ -612,9 +612,9 @@ func (s *ScreenshotService) refreshCacheSnapshot() error {
 		return nil
 	}
 
-	job := ctrl.PostScreencap()
-	if job == nil {
-		return fmt.Errorf("PostScreencap returned nil job")
+	job, err := ctrl.PostScreencap()
+	if err != nil {
+		return fmt.Errorf("PostScreencap: %w", err)
 	}
 	job.Wait()
 	if !job.Success() {

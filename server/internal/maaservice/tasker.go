@@ -286,12 +286,12 @@ func (s *TaskerService) RunTask(entry string, pipelineOverride json.RawMessage) 
 	taskerLog.Info().Str("entry", entry).Msg("posting task")
 	var job *maa.TaskJob
 	if override != nil {
-		job = tasker.PostTask(entry, override)
+		job, err = tasker.PostTask(entry, override)
 	} else {
-		job = tasker.PostTask(entry)
+		job, err = tasker.PostTask(entry)
 	}
 
-	if err := job.Error(); err != nil {
+	if err != nil {
 		taskerLog.Error().Err(err).Str("entry", entry).Msg("task create failed")
 		return RunTaskResult{Error: fmt.Sprintf("Task '%s' create failed: %v", entry, err)}
 	}
@@ -321,7 +321,11 @@ func (s *TaskerService) StopTask() bool {
 	}
 
 	taskerLog.Info().Msg("stopping task")
-	job := tasker.PostStop()
+	job, err := tasker.PostStop()
+	if err != nil {
+		taskerLog.Warn().Err(err).Msg("stop task failed")
+		return false
+	}
 	job.Wait()
 
 	if job.Success() {
@@ -899,10 +903,9 @@ func (s *TaskerService) captureActionScreenshot(actionID uint64) {
 	if ctrl == nil {
 		return
 	}
-	job := ctrl.PostScreencap()
-	job.Wait()
-	if !job.Success() {
-		taskerLog.Warn().Uint64("action_id", actionID).Msg("action screenshot: post-screencap failed")
+	job, err := ctrl.PostScreencap()
+	if err != nil || !job.Wait().Success() {
+		taskerLog.Warn().Err(err).Uint64("action_id", actionID).Msg("action screenshot: post-screencap failed")
 		return
 	}
 	img, err := ctrl.CacheImage()
