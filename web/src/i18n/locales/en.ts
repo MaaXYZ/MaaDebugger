@@ -94,7 +94,7 @@ export default {
       width: "Reference width",
       height: "Reference height",
       hint: "Preserves the aspect ratio and keeps both dimensions at least as large as the reference size.",
-      invalid: "Enter a positive integer.",
+      invalid: "Enter an integer from 1 to {max}.",
     },
     title: "Controller",
     searchWindows: "Search Windows",

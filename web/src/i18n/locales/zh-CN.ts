@@ -85,7 +85,7 @@ export default {
       width: "参考宽度",
       height: "参考高度",
       hint: "保持宽高比，缩放后的宽高均不小于参考尺寸。",
-      invalid: "请输入正整数。",
+      invalid: "请输入 1 到 {max} 之间的整数。",
     },
     title: "Controller",
     searchWindows: "搜索窗口",

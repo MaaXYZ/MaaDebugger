@@ -12,20 +12,20 @@
                 </UFormField>
                 <div v-if="mode === 'expand'" class="grid grid-cols-2 gap-3">
                     <UFormField :label="t('controller.scaling.width')">
-                        <UInput v-model.number="width" type="number" min="1" step="1" required class="w-full" />
+                        <UInput v-model.number="width" type="number" min="1" :max="maxDimension" step="1" required class="w-full" />
                     </UFormField>
                     <UFormField :label="t('controller.scaling.height')">
-                        <UInput v-model.number="height" type="number" min="1" step="1" required class="w-full" />
+                        <UInput v-model.number="height" type="number" min="1" :max="maxDimension" step="1" required class="w-full" />
                     </UFormField>
                     <p class="col-span-2 text-sm text-muted">{{ t('controller.scaling.hint') }}</p>
                 </div>
                 <UFormField v-else-if="mode === 'short'" :label="t('controller.scaling.shortLength')">
-                    <UInput v-model.number="short" type="number" min="1" step="1" required class="w-full" />
+                    <UInput v-model.number="short" type="number" min="1" :max="maxDimension" step="1" required class="w-full" />
                 </UFormField>
                 <UFormField v-else-if="mode === 'long'" :label="t('controller.scaling.longLength')">
-                    <UInput v-model.number="long" type="number" min="1" step="1" required class="w-full" />
+                    <UInput v-model.number="long" type="number" min="1" :max="maxDimension" step="1" required class="w-full" />
                 </UFormField>
-                <p v-if="!valid" class="text-sm text-error">{{ t('controller.scaling.invalid') }}</p>
+                <p v-if="!valid" class="text-sm text-error">{{ t('controller.scaling.invalid', { max: maxDimension }) }}</p>
                 <div class="flex justify-end gap-2">
                     <UButton color="neutral" variant="outline" :label="t('common.cancel')" @click="() => { open = false }" />
                     <UButton type="submit" :label="t('common.save')" :disabled="!valid" />
@@ -63,9 +63,9 @@ function show() {
     open.value = true
 }
 
-// The controller API accepts positive int32 dimensions.
+const maxDimension = 8192
 function validSize(value: number) {
-    return Number.isInteger(value) && value > 0 && value <= 2147483647
+    return Number.isInteger(value) && value > 0 && value <= maxDimension
 }
 
 const valid = computed(() => {

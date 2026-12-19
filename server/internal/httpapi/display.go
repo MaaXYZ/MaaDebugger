@@ -6,6 +6,12 @@ import (
 	maa "github.com/MaaXYZ/maa-framework-go/v4"
 )
 
+const maxDisplayDimension = 8192
+
+func validDisplayDimension(n int32) bool {
+	return n >= 1 && n <= maxDisplayDimension
+}
+
 // displayOptions uses the same mutually exclusive fields for PI imports and manual connections.
 type displayOptions struct {
 	ShortSide *int32  `json:"display_short_side,omitempty"`
@@ -26,18 +32,18 @@ func (d displayOptions) screenshotOption() (maa.ScreenshotOption, error) {
 	}
 	switch {
 	case d.ShortSide != nil:
-		if *d.ShortSide <= 0 {
-			return nil, fmt.Errorf("display_short_side must be positive")
+		if !validDisplayDimension(*d.ShortSide) {
+			return nil, fmt.Errorf("display_short_side must be between 1 and %d", maxDisplayDimension)
 		}
 		return maa.WithScreenshotTargetShortSide(*d.ShortSide), nil
 	case d.LongSide != nil:
-		if *d.LongSide <= 0 {
-			return nil, fmt.Errorf("display_long_side must be positive")
+		if !validDisplayDimension(*d.LongSide) {
+			return nil, fmt.Errorf("display_long_side must be between 1 and %d", maxDisplayDimension)
 		}
 		return maa.WithScreenshotTargetLongSide(*d.LongSide), nil
 	case d.Expand != nil:
-		if len(d.Expand) != 2 || d.Expand[0] <= 0 || d.Expand[1] <= 0 {
-			return nil, fmt.Errorf("display_expand requires a positive width and height")
+		if len(d.Expand) != 2 || !validDisplayDimension(d.Expand[0]) || !validDisplayDimension(d.Expand[1]) {
+			return nil, fmt.Errorf("display_expand requires a width and height between 1 and %d", maxDisplayDimension)
 		}
 		return maa.WithScreenshotTargetExpand(d.Expand[0], d.Expand[1]), nil
 	case d.Raw:

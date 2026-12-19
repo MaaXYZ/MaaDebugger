@@ -447,6 +447,18 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 	r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
 	controllerLog.Info().Str("type", ctrlType).Str("status", "connecting").Msg("controller status updated")
 
+	// A failed reconnect leaves the previous controller in place.
+	failConnect := func(message string) {
+		status := "disconnected"
+		if r.deps.ControllerService.Connected() {
+			status = "connected"
+		}
+		r.deps.StatusStore.SetController(status)
+		r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
+		controllerLog.Warn().Str("type", ctrlType).Str("status", status).Str("error", message).Msg("connect failed")
+		response.Fail(w, http.StatusBadRequest, message)
+	}
+
 	var result maaservice.ConnectControllerResult
 
 	switch ctrlType {
@@ -474,9 +486,7 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 		hwnd := strings.TrimSpace(payload.Hwnd)
 		if hwnd == "" {
 			controllerLog.Warn().Str("type", ctrlType).Msg("connect request: hwnd is empty")
-			r.deps.StatusStore.SetController("disconnected")
-			r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
-			response.Fail(w, http.StatusBadRequest, "hwnd is required for Win32 controller")
+			failConnect("hwnd is required for Win32 controller")
 			return
 		}
 		screencapMethod := orDefault(strings.TrimSpace(payload.Win32ScreencapMethod), maaservice.WindowScreencapGDI)
@@ -499,9 +509,7 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 		hwnd := strings.TrimSpace(payload.Hwnd)
 		if hwnd == "" {
 			controllerLog.Warn().Str("type", ctrlType).Msg("connect request: hwnd is empty")
-			r.deps.StatusStore.SetController("disconnected")
-			r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
-			response.Fail(w, http.StatusBadRequest, "hwnd is required for Gamepad controller")
+			failConnect("hwnd is required for Gamepad controller")
 			return
 		}
 		screencapMethod := orDefault(strings.TrimSpace(payload.GamepadScreencap), maaservice.WindowScreencapGDI)
@@ -523,9 +531,7 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 		uuid := strings.TrimSpace(payload.PlayCoverUUID)
 		if address == "" {
 			controllerLog.Warn().Str("type", ctrlType).Msg("connect request: address is empty")
-			r.deps.StatusStore.SetController("disconnected")
-			r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
-			response.Fail(w, http.StatusBadRequest, "address is required for PlayCover controller")
+			failConnect("address is required for PlayCover controller")
 			return
 		}
 
@@ -541,9 +547,7 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 		wlrSocketPath := strings.TrimSpace(payload.WlrootSocketPath)
 		if wlrSocketPath == "" {
 			controllerLog.Warn().Str("type", ctrlType).Msg("connect request: socket path is empty")
-			r.deps.StatusStore.SetController("disconnected")
-			r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
-			response.Fail(w, http.StatusBadRequest, "socket path is required for WlRoot controller")
+			failConnect("socket path is required for WlRoot controller")
 			return
 		}
 
@@ -559,29 +563,20 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 
 	default:
 		controllerLog.Warn().Str("type", ctrlType).Msg("unsupported controller type")
-		r.deps.StatusStore.SetController("disconnected")
-		r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
-		response.Fail(w, http.StatusBadRequest, fmt.Sprintf("unsupported controller type: %s", ctrlType))
+		failConnect(fmt.Sprintf("unsupported controller type: %s", ctrlType))
 		return
 
 	}
 
 	// 记录连接结果
-	if result.Success {
-		r.deps.StatusStore.SetController("connected")
-		controllerLog.Info().Str("type", ctrlType).Str("status", "connected").Msg("connect succeeded")
-		r.deps.ScreenshotService.OnConnected()
-	} else {
-		r.deps.StatusStore.SetController("disconnected")
-		controllerLog.Warn().Str("type", ctrlType).Str("status", "disconnected").Str("error", result.Error).Msg("connect failed")
-	}
-	r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
-
 	if !result.Success {
-		response.Fail(w, http.StatusBadRequest, result.Error)
+		failConnect(result.Error)
 		return
 	}
-
+	r.deps.StatusStore.SetController("connected")
+	controllerLog.Info().Str("type", ctrlType).Str("status", "connected").Msg("connect succeeded")
+	r.deps.ScreenshotService.OnConnected()
+	r.deps.Hub.BroadcastJSON(ws.Message{Type: "status.update", Payload: r.deps.StatusStore.Get()})
 	response.OK(w, controllerConnectResponse{Type: ctrlType})
 }
 
