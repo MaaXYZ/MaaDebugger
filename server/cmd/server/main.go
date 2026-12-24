@@ -221,10 +221,11 @@ func main() {
 		openBrowser("http://" + addr)
 	}
 
-	fmt.Fprintf(console.ColorableStdout(), "%s Version: %s\n",
-		console.Styled(console.Bold+console.BrightCyan, "MaaDebugger"),
+	out := console.ColorableStdout()
+	fmt.Fprintf(out, "%s%s\n",
+		console.Styled(console.BrightCyan, "MaaDebugger Version: "),
 		console.Styled(console.BrightGreen, buildinfo.Version))
-	fmt.Fprintf(console.ColorableStdout(), "%s %s\n",
+	fmt.Fprintf(out, "%s %s\n",
 		console.Styled(console.Bold+console.White, "MaaDebugger is available on"),
 		console.Styled(console.Bold+console.Underln, "http://"+addr))
 
@@ -340,9 +341,8 @@ func waitForShutdown(srv *http.Server, hub *ws.Hub) {
 	// 所以必须先打印结束语，再做清理。
 	out := console.ColorableStdout()
 	fmt.Fprintf(out, "\n%s\n",
-		console.Styled(console.Bold+console.BrightCyan, "MaaDebugger has been stopped. See you next time!"))
-	fmt.Fprintf(out, "MaaDebugger Github Repository URL: %s\n",
-		console.Styled(console.Bold, "https://github.com/MaaXYZ/MaaDebugger"))
+		console.Styled(console.BrightCyan, "Thanks for using MaaDebugger! If it helps, a Star would be much appreciated:"))
+	fmt.Fprintf(out, "Github Repo: %s\n", console.Styled(console.Underln, "https://github.com/MaaXYZ/MaaDebugger"))
 
 	// 关闭所有 WebSocket 连接
 	hub.Close()

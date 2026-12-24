@@ -20,7 +20,7 @@ import (
 var updaterLog = logger.For(logger.ComponentUpdater)
 
 const (
-	npmPackageName = "@weinibuliu/maa-debugger" // TODO: When Release, this name will change.
+	npmPackageName = "@weinibuliu/maa-debugger" // TODO: When Release, this name will be changed.
 
 	baseURL    = "https://api.maafw.com/MaaDebugger"
 	latestURL  = baseURL + "/latest.json"

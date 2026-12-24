@@ -4,7 +4,8 @@ const { spawn } = require("node:child_process");
 const { existsSync, readdirSync, rmSync, symlinkSync } = require("node:fs");
 const { dirname, join, resolve } = require("node:path");
 
-const platformPackageName = `@weinibuliu/maa-debugger-${process.platform}-${process.arch}`;
+const packageName = "@weinibuliu/maa-debugger"; // TODO: When Release, this name will be changed.
+const platformPackageName = `${packageName}-${process.platform}-${process.arch}`;
 
 const supportsColor = (() => {
   if (process.env.NO_COLOR) {
