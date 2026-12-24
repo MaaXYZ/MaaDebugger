@@ -100,7 +100,11 @@ func main() {
 	if logStdoutAll {
 		stdoutMinLevel = zerolog.TraceLevel
 	}
-	errorConsoleWriter := zerolog.ConsoleWriter{Out: console.ColorableStdout(), TimeFormat: time.RFC3339}
+	errorConsoleWriter := zerolog.ConsoleWriter{
+		Out:        console.ColorableStdout(),
+		TimeFormat: time.RFC3339,
+		NoColor:    !console.Enabled(),
+	}
 	splitWriter := selectiveLevelWriter{
 		file:      fileWriter,
 		stdout:    zerolog.MultiLevelWriter(errorConsoleWriter),
@@ -217,12 +221,12 @@ func main() {
 		openBrowser("http://" + addr)
 	}
 
-	fmt.Fprintf(console.ColorableStdout(), "%s%sMaaDebugger%s Version: %s%s%s\n",
-		console.Bold, console.BrightCyan, console.Reset,
-		console.BrightGreen, buildinfo.Version, console.Reset)
-	fmt.Fprintf(console.ColorableStdout(), "%s%sMaaDebugger is available on%s %s%s%s%s\n",
-		console.Bold, console.White, console.Reset,
-		console.Bold, console.Underln, "http://"+addr, console.Reset)
+	fmt.Fprintf(console.ColorableStdout(), "%s Version: %s\n",
+		console.Styled(console.Bold+console.BrightCyan, "MaaDebugger"),
+		console.Styled(console.BrightGreen, buildinfo.Version))
+	fmt.Fprintf(console.ColorableStdout(), "%s %s\n",
+		console.Styled(console.Bold+console.White, "MaaDebugger is available on"),
+		console.Styled(console.Bold+console.Underln, "http://"+addr))
 
 	// Auto check for updates on startup (async, non-blocking, with cooldown)
 	go func() {
@@ -335,10 +339,10 @@ func waitForShutdown(srv *http.Server, hub *ws.Hub) {
 	// 在 Windows 上通过 npm/pnpm batch 启动时，Ctrl+C 后进程可能随时被杀。
 	// 所以必须先打印结束语，再做清理。
 	out := console.ColorableStdout()
-	fmt.Fprintf(out, "\n%s%sMaaDebugger has been stopped. See you next time!%s\n",
-		console.Bold, console.BrightCyan, console.Reset)
-	fmt.Fprintf(out, "MaaDebugger Github Repository URL: %shttps://github.com/MaaXYZ/MaaDebugger%s\n",
-		console.Bold, console.Reset)
+	fmt.Fprintf(out, "\n%s\n",
+		console.Styled(console.Bold+console.BrightCyan, "MaaDebugger has been stopped. See you next time!"))
+	fmt.Fprintf(out, "MaaDebugger Github Repository URL: %s\n",
+		console.Styled(console.Bold, "https://github.com/MaaXYZ/MaaDebugger"))
 
 	// 关闭所有 WebSocket 连接
 	hub.Close()

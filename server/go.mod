@@ -7,6 +7,7 @@ require (
 	github.com/fsnotify/fsnotify v1.9.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/mattn/go-colorable v0.1.14
+	github.com/mattn/go-isatty v0.0.20
 	github.com/rs/zerolog v1.34.0
 	github.com/tailscale/hujson v0.0.0-20260302212456-ecc657c15afd
 	golang.org/x/mod v0.33.0
@@ -15,5 +16,4 @@ require (
 
 require (
 	github.com/ebitengine/purego v0.11.1 // indirect
-	github.com/mattn/go-isatty v0.0.20 // indirect
 )

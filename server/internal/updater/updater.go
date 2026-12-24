@@ -306,17 +306,17 @@ func CheckUpdate(opts CheckOptions) (*CheckResult, error) {
 			Msg("new version available")
 
 		console.Warnf("New version available! (%s)", track)
-		console.Infof("  Current: %s%s%s", console.Red, currentVersion, console.Reset)
-		console.Infof("  Latest:  %s%s%s", console.BrightGreen, latestVersion, console.Reset)
+		console.Infof("  Current: %s", console.Styled(console.Red, currentVersion))
+		console.Infof("  Latest:  %s", console.Styled(console.BrightGreen, latestVersion))
 
 		if opts.Channel == "npm" {
 			switch opts.ChannelManager {
 			case "npm":
-				console.Infof("npx %s%s@%s%s", console.BrightBlue, npmPackageName, latestVersion, console.Reset)
+				console.Infof("npx %s", console.Styled(console.BrightBlue, npmPackageName+"@"+latestVersion))
 			case "pnpm":
-				console.Infof("pnpm dlx %s%s@%s%s", console.BrightBlue, npmPackageName, latestVersion, console.Reset)
+				console.Infof("pnpm dlx %s", console.Styled(console.BrightBlue, npmPackageName+"@"+latestVersion))
 			case "yarn":
-				console.Infof("yarn dlx %s%s@%s%s", console.BrightBlue, npmPackageName, latestVersion, console.Reset)
+				console.Infof("yarn dlx %s", console.Styled(console.BrightBlue, npmPackageName+"@"+latestVersion))
 			}
 		}
 	}
