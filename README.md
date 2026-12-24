@@ -32,7 +32,8 @@ maa-dbg --help
 > 因此在开发阶段，需要手动下载 [MaaFramework](https://github.com/MaaXYZ/MaaFramework/releases) 将其 `/bin` 目录解压至项目根目录。
 
 ```bash
-air # 支持热重载
+cd server
+go tool air
 ```
 
 ### 前端 (Web)
@@ -40,7 +41,7 @@ air # 支持热重载
 ```bash
 cd web
 pnpm i   # 首次需要安装依赖
-pnpm dev        # 启动前端 (http://localhost:5173)
+pnpm dev # 启动前端 (http://localhost:5173)
 ```
 
 然后打开浏览器访问 **<http://localhost:5173>** 即可。
