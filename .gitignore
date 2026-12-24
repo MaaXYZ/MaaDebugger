@@ -1,5 +1,4 @@
 # Logs
-logs
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -29,22 +28,17 @@ components.d.ts
 
 # Agents
 plans/*
-.kilocode/*
 .cursor/*
 .claude/*
-CLAUDE.md
-
-maa-js/*
-maa-py/*
 
 # Config persistence
 **/.maa/*
 
 # Go
-*/tmp/*
+**/tmp/
 
 # bin
-**/bin/*
+**/bin/
 *.exe
 *.exe~
 *.dll
@@ -52,5 +46,5 @@ maa-py/*
 MaaDebugger
 
 # MaaFramework
-**/debug/*
-**/config/*
+**/debug/
+**/config/
