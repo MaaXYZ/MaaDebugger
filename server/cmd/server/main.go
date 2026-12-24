@@ -167,7 +167,7 @@ func main() {
 	channelLibPath := getenv("MAADBG_CHANNEL_LIB_PATH", "")
 
 	// Load Maa
-	loadMaaFramework(devMode, argPath, channel, channelLibPath)
+	loadMaaFramework(devMode, argPath, channelLibPath)
 	defer func() {
 		if err := maa.Release(); err != nil {
 			log.Error().Err(err).Msg("maa release failed")
@@ -245,7 +245,7 @@ func main() {
 }
 
 // Load Maa Lib
-func loadMaaFramework(devMode bool, argPath string, channel string, channelPath string) {
+func loadMaaFramework(devMode bool, argPath string, channelPath string) {
 	exePath, err := os.Executable()
 	if err != nil {
 		log.Fatal().Err(err).Msg("Fail to run `os.Executable`.")
@@ -259,18 +259,15 @@ func loadMaaFramework(devMode bool, argPath string, channel string, channelPath 
 		root = filepath.Join(root, "bin")
 	}
 
-	// argPath > envPath > channelPath
+	// argPath > envPath > channelPath > root
 	libPath := ""
-	if channel != "" && channelPath != "" {
-		libPath = channelPath
-	}
-	if envPath := getenv("MAAFW_BINARY_PATH", ""); envPath != "" {
-		libPath = envPath
-	}
 	if argPath != "" {
 		libPath = argPath
-	}
-	if libPath == "" {
+	} else if envPath := getenv("MAAFW_BINARY_PATH", ""); envPath != "" {
+		libPath = envPath
+	} else if channelPath != "" {
+		libPath = channelPath
+	} else {
 		libPath = root
 	}
 
