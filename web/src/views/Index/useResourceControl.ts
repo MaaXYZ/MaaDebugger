@@ -10,7 +10,7 @@ import {
   getPipelineCheckResult,
   loadResource,
 } from "@/api/http";
-import type { CheckResponse } from "@/types/pipeline";
+import type { PipelineCheckResult } from "@/types/pipeline";
 import { useRouter } from "vue-router";
 
 interface LoadResourceOptions {
@@ -19,8 +19,8 @@ interface LoadResourceOptions {
 }
 
 interface PipelineIssueGrouped {
-  error: CheckResponse[];
-  warning: CheckResponse[];
+  error: PipelineCheckResult[];
+  warning: PipelineCheckResult[];
 }
 
 interface PipelinePrecheckOptions {
@@ -43,8 +43,8 @@ export default function useResourceControl() {
   const WATCH_RESOURCE_TOAST_ID = "watch-resource";
   const RESOURCE_TOAST_ID = "resource-toast";
 
-  const pipelineErrors: Ref<CheckResponse[]> = ref([]);
-  const pipelineWarns: Ref<CheckResponse[]> = ref([]);
+  const pipelineErrors: Ref<PipelineCheckResult[]> = ref([]);
+  const pipelineWarns: Ref<PipelineCheckResult[]> = ref([]);
   const pipelineIssueModalOpen = ref(false);
 
   async function precheckPipelineIssuesBeforeAction(
@@ -55,7 +55,7 @@ export default function useResourceControl() {
       return { blocked: false, grouped: emptyGrouped };
     }
 
-    let pipelineCheckResult: CheckResponse[] = [];
+    let pipelineCheckResult: PipelineCheckResult[] = [];
     const checkResponse = await DoPipelineCheck();
     if (checkResponse.succeed && Array.isArray(checkResponse.data)) {
       pipelineCheckResult = checkResponse.data;
@@ -81,7 +81,7 @@ export default function useResourceControl() {
         }
         return acc;
       },
-      { error: [] as CheckResponse[], warning: [] as CheckResponse[] },
+      { error: [] as PipelineCheckResult[], warning: [] as PipelineCheckResult[] },
     );
 
     pipelineErrors.value = grouped.error;
@@ -232,8 +232,8 @@ export default function useResourceControl() {
   }
 
   function openPipelineCheckDetails(grouped?: {
-    error: CheckResponse[];
-    warning: CheckResponse[];
+    error: PipelineCheckResult[];
+    warning: PipelineCheckResult[];
   }) {
     if (!grouped) return;
 

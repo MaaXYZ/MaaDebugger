@@ -47,17 +47,17 @@
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 
-import type { CheckResponse } from "@/types/pipeline";
+import type { PipelineCheckResult } from "@/types/pipeline";
 
 const { t } = useI18n()
 
 const open = defineModel<boolean>("open", { default: false });
 const props = defineProps<{
-  errors: CheckResponse[];
-  warnings: CheckResponse[];
+  errors: PipelineCheckResult[];
+  warnings: PipelineCheckResult[];
 }>();
 
-const issues = computed<CheckResponse[]>(() => [
+const issues = computed<PipelineCheckResult[]>(() => [
   ...props.errors,
   ...props.warnings,
 ]);

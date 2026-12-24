@@ -1,4 +1,4 @@
-export interface CheckResponse {
+export interface PipelineCheckResult {
   level: "error" | "warning";
   code: string;
   msg: string;

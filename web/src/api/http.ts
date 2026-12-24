@@ -14,7 +14,7 @@ import type {
   ActionDetailResponse,
 } from "@/types/taskDetail";
 
-import type { CheckResponse } from "@/types/pipeline";
+import type { PipelineCheckResult } from "@/types/pipeline";
 
 export interface ApiResponse<T = unknown> {
   succeed: boolean;
@@ -308,15 +308,15 @@ export async function StopPipelineCheck(): Promise<ApiResponse<boolean>> {
 /**
  * 手动触发一次 Pipeline 检查
  */
-export async function DoPipelineCheck(): Promise<ApiResponse<CheckResponse[]>> {
+export async function DoPipelineCheck(): Promise<ApiResponse<PipelineCheckResult[]>> {
   return request("/pipeline/check", { method: "POST" });
 }
 
 /**
  * 获取 pipeline 检查结果
  */
-export async function getPipelineCheckResult(): Promise<CheckResponse[]> {
-  const result = await request<CheckResponse[]>("/pipeline/result");
+export async function getPipelineCheckResult(): Promise<PipelineCheckResult[]> {
+  const result = await request<PipelineCheckResult[]>("/pipeline/result");
   return Array.isArray(result.data) ? result.data : [];
 }
 
