@@ -27,9 +27,7 @@ maa-dbg --help
 ### 后端 (Go Service)
 
 > [!NOTE]
-> `MaaDebugger` 将寻找 `./bin` 下的 MaaFramework 动态库。
->
-> 因此在开发阶段，需要手动下载 [MaaFramework](https://github.com/MaaXYZ/MaaFramework/releases) 将其 `/bin` 目录解压至项目根目录。
+> 在开发阶段，需要手动下载 [MaaFramework](https://github.com/MaaXYZ/MaaFramework/releases) 将其 `/bin` 目录解压至 `server/bin`。
 
 ```bash
 cd server

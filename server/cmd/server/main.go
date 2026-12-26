@@ -2,13 +2,10 @@ package main
 
 import (
 	"fmt"
-	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"syscall"
 	"time"
@@ -26,6 +23,7 @@ import (
 	"github.com/MaaXYZ/MaaDebugger/internal/maaservice"
 	"github.com/MaaXYZ/MaaDebugger/internal/state"
 	"github.com/MaaXYZ/MaaDebugger/internal/updater"
+	"github.com/MaaXYZ/MaaDebugger/internal/utils"
 	"github.com/MaaXYZ/MaaDebugger/internal/ws"
 )
 
@@ -87,7 +85,7 @@ func main() {
 	var fileWriter zerolog.LevelWriter
 	var logFile *os.File
 	if logToFile {
-		logFile, err = initLogFile(filepath.Join(getCwd(), ".maa", "MaaDebugger.log"))
+		logFile, err = initLogFile(filepath.Join(utils.GetCwd(), ".maa", "MaaDebugger.log"))
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "failed to initialize log file:", err)
 			os.Exit(1)
@@ -139,7 +137,7 @@ func main() {
 		})
 	})
 
-	cfgStore := configstore.New(getCwd())
+	cfgStore := configstore.New(utils.GetCwd())
 
 	// Apply watch enabled state from config
 	watchEnabled := false
@@ -162,9 +160,9 @@ func main() {
 	argPath, _ := parsed.String("lib-path")
 
 	// Set the release channel and channel path
-	channel := getenv("MAADBG_CHANNEL", "github")          // npm | pypi | github TODO: const enum
-	channelManager := getenv("MAADBG_CHANNEL_MANAGER", "") // like npm pnpm yarn pip and so on
-	channelLibPath := getenv("MAADBG_CHANNEL_LIB_PATH", "")
+	channel := utils.Getenv("MAADBG_CHANNEL", "github")          // npm | pypi | github TODO: const enum
+	channelManager := utils.Getenv("MAADBG_CHANNEL_MANAGER", "") // like npm pnpm yarn pip and so on
+	channelLibPath := utils.Getenv("MAADBG_CHANNEL_LIB_PATH", "")
 
 	// Load Maa
 	loadMaaFramework(devMode, argPath, channelLibPath)
@@ -190,18 +188,18 @@ func main() {
 	})
 
 	// Arg > env > DEFAULT
-	host := getenv("MAADBG_HOST", DEFAULT_HOST)
+	host := utils.Getenv("MAADBG_HOST", DEFAULT_HOST)
 	if v, ok := parsed.String("host"); ok && v != "" {
 		host = v
 	}
-	portArg, err := strconv.Atoi(getenv("MAADBG_PORT", strconv.Itoa(DEFAULT_PORT)))
+	portArg, err := strconv.Atoi(utils.Getenv("MAADBG_PORT", strconv.Itoa(DEFAULT_PORT)))
 	if err != nil {
 		portArg = DEFAULT_PORT
 	}
 	if v, ok := parsed.Int("port"); ok {
 		portArg = v
 	}
-	port := resolvePort(host, portArg)
+	port := utils.ResolvePort(host, portArg)
 	addr := host + ":" + strconv.Itoa(port)
 
 	srv := &http.Server{
@@ -218,7 +216,7 @@ func main() {
 	}()
 
 	if !devMode {
-		openBrowser("http://" + addr)
+		utils.OpenBrowser("http://" + addr)
 	}
 
 	out := console.ColorableStdout()
@@ -252,30 +250,30 @@ func loadMaaFramework(devMode bool, argPath string, channelPath string) {
 	}
 
 	exePath = filepath.Dir(exePath)
-	root := filepath.Join(exePath, "bin")
-	// if in devMode, set the root as the cwd instead of the exe absolutely path.
+	binPath := filepath.Join(exePath, "bin")
+	// In devMode, use the cwd instead of the executable's absolute path as the binPath.
 	if devMode {
-		root = filepath.Dir(getCwd())
-		root = filepath.Join(root, "bin")
+		binPath = filepath.Join(utils.GetCwd(), "bin")
 	}
 
-	// argPath > envPath > channelPath > root
-	libPath := ""
+	// argPath > envPath > channelPath > binPath
+	libPath := binPath
 	if argPath != "" {
 		libPath = argPath
-	} else if envPath := getenv("MAAFW_BINARY_PATH", ""); envPath != "" {
+	} else if envPath := utils.Getenv("MAAFW_BINARY_PATH", ""); envPath != "" {
 		libPath = envPath
 	} else if channelPath != "" {
 		libPath = channelPath
-	} else {
-		libPath = root
+	}
+
+	if !utils.IsDir(libPath) {
+		log.Fatal().Str("libPath", libPath).Msg("libPath does not exist")
 	}
 
 	// Load Maa
-	cfgPath := filepath.Join(getCwd(), ".maa")
+	cfgPath := filepath.Join(utils.GetCwd(), ".maa")
 	if err := maa.Init(maa.WithDebugMode(true), maa.WithLibDir(libPath)); err != nil {
 		log.Fatal().Err(err).Msg("maa init failed")
-		os.Exit(1)
 	}
 	if err := maa.ConfigInitOption(cfgPath, "{}"); err != nil {
 		log.Warn().
@@ -350,67 +348,4 @@ func waitForShutdown(srv *http.Server, hub *ws.Hub) {
 	}
 
 	log.Info().Msg("server stopped")
-}
-
-func openBrowser(url string) {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
-	case "darwin":
-		cmd = exec.Command("open", url)
-	default:
-		cmd = exec.Command("xdg-open", url)
-	}
-	if err := cmd.Start(); err != nil {
-		log.Warn().Err(err).Str("url", url).Msg("failed to open browser")
-	}
-
-}
-
-func resolvePort(host string, flagPort int) int {
-	const basePort = 8011
-	const maxAttempts = 100
-
-	if flagPort > 0 {
-		return flagPort
-	}
-
-	for i := range maxAttempts {
-		p := basePort + i
-		if isPortAvailable(host, p) {
-			if i > 0 {
-				log.Info().Int("port", p).Msg("default port 8011 occupied, using alternative")
-			}
-			return p
-		}
-	}
-	log.Fatal().
-		Int("from", basePort).
-		Int("to", basePort+maxAttempts-1).
-		Msg("no available port found")
-	return 0
-}
-
-func isPortAvailable(host string, port int) bool {
-	ln, err := net.Listen("tcp", fmt.Sprintf("%s:%d", host, port))
-	if err != nil {
-		return false
-	}
-	ln.Close()
-	return true
-}
-
-func getenv(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
-}
-func getCwd() string {
-	cwd, err := os.Getwd()
-	if err != nil {
-		return "."
-	}
-	return cwd
 }
