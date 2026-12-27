@@ -69,6 +69,7 @@ func NewRouter(deps Dependencies) http.Handler {
 	r.registerClear(mux)
 	r.registerUpdate(mux)
 	r.registerWS(mux)
+	r.registerOpenAPI(mux)
 
 	// Serve embedded frontend SPA for all non-API routes
 	frontendHandler := frontend.Handler()

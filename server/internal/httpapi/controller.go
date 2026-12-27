@@ -25,21 +25,21 @@ func (r *router) registerController(mux *http.ServeMux) {
 
 type controllerConnectRequest struct {
 	displayOptions
-	Type                 string `json:"type"`
-	AdbPath              string `json:"adb_path"`
-	AdbAddress           string `json:"adb_address"`
-	AdbScreencapMethod   string `json:"adb_screencap_method"`
-	AdbInputMethod       string `json:"adb_input_method"`
-	AdbConfig            string `json:"adb_config"`
-	Hwnd                 string `json:"hwnd"`
-	Win32ScreencapMethod string `json:"win32_screencap_method"`
-	Win32MouseMethod     string `json:"win32_mouse_method"`
-	Win32KeyboardMethod  string `json:"win32_keyboard_method"`
-	GamepadScreencap     string `json:"gamepad_screencap_method"`
-	GamepadType          string `json:"gamepad_type"`
-	PlayCoverAddress     string `json:"playcover_address"`
-	PlayCoverUUID        string `json:"playcover_uuid"`
-	WlrootSocketPath     string `json:"wlroot_socket_path"`
+	Type                 string `json:"type" enums:"adb,win32,gamepad,playcover,wlroot" example:"adb"` // Controller type.
+	AdbPath              string `json:"adb_path" example:"adb"`                                        // Path to the adb executable (adb only).
+	AdbAddress           string `json:"adb_address" example:"127.0.0.1:5555"`                          // ADB device address (adb only).
+	AdbScreencapMethod   string `json:"adb_screencap_method"`                                          // ADB screencap method; empty uses the framework default.
+	AdbInputMethod       string `json:"adb_input_method"`                                              // ADB input method; empty uses the framework default.
+	AdbConfig            string `json:"adb_config"`                                                    // Extra ADB configuration (adb only).
+	Hwnd                 string `json:"hwnd" example:"0x12345"`                                        // Window handle in decimal or 0x-prefixed hex (win32/gamepad).
+	Win32ScreencapMethod string `json:"win32_screencap_method"`                                        // Win32 screencap method; empty uses the framework default.
+	Win32MouseMethod     string `json:"win32_mouse_method"`                                            // Win32 mouse method; empty uses the framework default.
+	Win32KeyboardMethod  string `json:"win32_keyboard_method"`                                         // Win32 keyboard method; empty uses the framework default.
+	GamepadScreencap     string `json:"gamepad_screencap_method"`                                      // Gamepad screencap method; empty uses the framework default.
+	GamepadType          string `json:"gamepad_type"`                                                  // Gamepad type; empty uses Xbox 360.
+	PlayCoverAddress     string `json:"playcover_address" example:"127.0.0.1:1717"`                    // PlayCover address (playcover only; required).
+	PlayCoverUUID        string `json:"playcover_uuid"`                                                // PlayCover application UUID (playcover only).
+	WlrootSocketPath     string `json:"wlroot_socket_path" example:"/run/user/1000/wayland-0"`         // Wayland socket path (wlroot only; required).
 }
 
 type controllerConnectResponse struct {
@@ -55,6 +55,16 @@ type adbDeviceInfo struct {
 	Config           string `json:"config"`
 }
 
+// handleDetectAdb discovers available ADB devices.
+//
+// @Summary Detect ADB devices
+// @Description Queries MaaFramework for available ADB devices. Returns 400 if detection fails, for example when adb is unavailable.
+// @ID detectAdbDevices
+// @Tags controller
+// @Produce json
+// @Success 200 {object} response.EnvelopeG[[]adbDeviceInfo]
+// @Failure 400 {object} response.Envelope
+// @Router /api/controller/detect/adb [get]
 func (r *router) handleDetectAdb(w http.ResponseWriter, _ *http.Request) {
 	controllerLog.Info().Msg("detect adb devices request")
 	devices, err := maa.FindAdbDevices()
@@ -89,6 +99,18 @@ type desktopWindowInfo struct {
 	ClassName  string `json:"class_name"`
 }
 
+// handleDetectDesktop discovers desktop windows.
+//
+// @Summary Detect desktop windows
+// @Description Lists desktop windows and optionally filters them by class name or window title. Filters accept substrings or regular expressions and can be combined with and/or and parentheses.
+// @ID detectDesktopWindows
+// @Tags controller
+// @Produce json
+// @Param class_regex query string false "Filter by window class name"
+// @Param window_regex query string false "Filter by window title"
+// @Success 200 {object} response.EnvelopeG[[]desktopWindowInfo]
+// @Failure 400 {object} response.Envelope
+// @Router /api/controller/detect/desktop [get]
 func (r *router) handleDetectDesktop(w http.ResponseWriter, req *http.Request) {
 	classRegex := req.URL.Query().Get("class_regex")
 	windowRegex := req.URL.Query().Get("window_regex")
@@ -136,6 +158,19 @@ func (r *router) handleDetectDesktop(w http.ResponseWriter, req *http.Request) {
 	response.OK(w, result)
 }
 
+// handleControllerConnect connects a controller.
+//
+// @Summary Connect controller
+// @Description Connects a controller of the given type. Required fields by type: adb uses adb_path/adb_address/adb_screencap_method/adb_input_method/adb_config; win32 requires hwnd and accepts win32_* fields; gamepad requires hwnd and accepts gamepad_* fields; playcover requires playcover_address and accepts playcover_uuid; wlroot requires wlroot_socket_path.
+// @Description display_short_side, display_long_side, display_expand, and display_raw are mutually exclusive. On success the controller status becomes connected and status.update is broadcast over WebSocket.
+// @ID connectController
+// @Tags controller
+// @Accept json
+// @Produce json
+// @Param body body controllerConnectRequest true "Controller connection parameters"
+// @Success 200 {object} response.EnvelopeG[controllerConnectResponse]
+// @Failure 400 {object} response.Envelope
+// @Router /api/controller/connect [post]
 func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Request) {
 	var payload controllerConnectRequest
 	if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
@@ -295,6 +330,15 @@ func (r *router) handleControllerConnect(w http.ResponseWriter, req *http.Reques
 	response.OK(w, controllerConnectResponse{Type: ctrlType})
 }
 
+// handleControllerDisconnect disconnects the current controller.
+//
+// @Summary Disconnect controller
+// @Description Stops screenshots and disconnects the active controller. Broadcasts status.update with controller=disconnected.
+// @ID disconnectController
+// @Tags controller
+// @Produce json
+// @Success 200 {object} response.Envelope "data is always null"
+// @Router /api/controller/disconnect [post]
 func (r *router) handleControllerDisconnect(w http.ResponseWriter, _ *http.Request) {
 	controllerLog.Info().Msg("disconnect request")
 	r.deps.ScreenshotService.Stop()
@@ -313,6 +357,16 @@ func orDefault(val, fallback string) string {
 	return val
 }
 
+// handleGetControllerMethods lists the methods supported by a controller type.
+//
+// @Summary List controller methods
+// @Description Returns selectable method values for the requested method group. Unknown groups return an empty list.
+// @ID getControllerMethods
+// @Tags controller
+// @Produce json
+// @Param method_type query string false "Method group" Enums(adb_screencap,adb_input,window_screencap,win32_input,gamepad_type)
+// @Success 200 {object} response.EnvelopeG[[]maaservice.ControllerMethod]
+// @Router /api/controller/methods [get]
 func (r *router) handleGetControllerMethods(w http.ResponseWriter, req *http.Request) {
 	methodType := req.URL.Query().Get("method_type")
 

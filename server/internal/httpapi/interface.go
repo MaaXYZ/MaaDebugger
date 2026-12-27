@@ -20,7 +20,7 @@ func (r *router) registerInterface(mux *http.ServeMux) {
 }
 
 type parseInterfaceRequest struct {
-	Path string `json:"path"`
+	Path string `json:"path" example:"./interface.json"` // Path to the MaaInterface project file (absolute or relative to the server working directory).
 }
 
 type rawInterfaceFile struct {
@@ -245,6 +245,18 @@ type parsedImportedTasks struct {
 	Tasks []interfaceTaskItem
 }
 
+// handleInterfaceParse parses a MaaInterface project file.
+//
+// @Summary Parse MaaInterface project
+// @Description Reads a MaaInterface project file, resolves imports, locale values, resources, controllers, and task candidates. Relative paths inside the file resolve against the file's directory. Returns 400 for invalid JSON, a missing file, or an invalid project.
+// @ID parseInterface
+// @Tags interface
+// @Accept json
+// @Produce json
+// @Param body body parseInterfaceRequest true "Path to the MaaInterface project file"
+// @Success 200 {object} response.EnvelopeG[interfaceParseResponse]
+// @Failure 400 {object} response.Envelope
+// @Router /api/interface/parse [post]
 func (r *router) handleInterfaceParse(w http.ResponseWriter, req *http.Request) {
 	var payload parseInterfaceRequest
 	if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {

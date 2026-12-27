@@ -15,6 +15,16 @@ func (r *router) registerSystem(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/system/locale", r.handleLocale)
 }
 
+// handleSystemUAC reads the Windows UAC status.
+//
+// @Summary Get UAC status
+// @Description Reports whether Windows User Account Control is enabled. data is null on platforms without a UAC implementation, including non-Windows systems.
+// @ID getSystemUAC
+// @Tags system
+// @Produce json
+// @Success 200 {object} response.Envelope "data is a boolean on Windows or null on unsupported platforms"
+// @Failure 500 {object} response.Envelope
+// @Router /api/system/uac [get]
 func (r *router) handleSystemUAC(w http.ResponseWriter, _ *http.Request) {
 	enabled, err := platform.UACEnabled()
 	if err != nil {
@@ -45,6 +55,15 @@ type localeResponse struct {
 //  1. 若配置中保存了用户的显式选择（config["locale"]，可为 "zh-CN"/"en" 或 {"choice": "..."}），优先返回该值；
 //  2. 否则根据请求的 Accept-Language 头检测用户语言；
 //  3. 检测失败、语言不受支持或值为 "auto" 时回退到英语。
+//
+// @Summary Get effective UI locale
+// @Description Uses the explicit locale from configuration when present; otherwise infers it from Accept-Language. Supported locales are zh-CN and en, falling back to en.
+// @ID getSystemLocale
+// @Tags system
+// @Produce json
+// @Param Accept-Language header string false "Language preference in RFC 7231 order, e.g. zh-CN,zh;q=0.9,en;q=0.8"
+// @Success 200 {object} response.EnvelopeG[localeResponse]
+// @Router /api/system/locale [get]
 func (r *router) handleLocale(w http.ResponseWriter, req *http.Request) {
 	cfgValue, _ := r.deps.ConfigStore.Get("locale")
 	if userLocale, ok := readUserLocaleChoice(cfgValue); ok {

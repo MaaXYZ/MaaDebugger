@@ -1,3 +1,41 @@
+// HTTP API for the MaaDebugger local debugging service.
+//
+// @title       MaaDebugger API
+// @version     2.0.0
+// @description HTTP API of the MaaDebugger local debugging service, intended for the web frontend and LLM tooling.
+// @description Every /api response uses a uniform envelope: {"succeed": boolean, "msg": string, "data": T}. On failure, succeed=false and data=null.
+// @description Some write operations are asynchronous: the HTTP call returns immediately and the outcome is broadcast over WebSocket. Task results arrive as a task.completed message rather than in the HTTP response.
+// @description The WebSocket upgrade endpoint GET /ws cannot be described by OpenAPI 3.1 and is therefore omitted from paths. After connecting, the server pushes messages such as status.update, task.completed, screenshot.error, and agent.update.
+// @description No authentication is configured; the service is intended to bind localhost only.
+// @servers.url /
+// @tag.name internal
+// @tag.description Build info, runtime status, and release channel
+// @tag.name system
+// @tag.description System capabilities and UI locale
+// @tag.name config
+// @tag.description Persistent key-value configuration
+// @tag.name controller
+// @tag.description Controller detection, connection, and capability queries
+// @tag.name path
+// @tag.description Local path existence checks
+// @tag.name interface
+// @tag.description MaaInterface project file parsing
+// @tag.name resource
+// @tag.description Resource bundle loading
+// @tag.name pipeline
+// @tag.description Static pipeline checks
+// @tag.name task
+// @tag.description Task execution, node data, and runtime images
+// @tag.name agent
+// @tag.description Agent client management
+// @tag.name screenshot
+// @tag.description Screenshot stream control and frame access
+// @tag.name maintenance
+// @tag.description Maintenance operations such as cache cleanup
+// @tag.name update
+// @tag.description Version update checks
+// @tag.name meta
+// @tag.description The OpenAPI document itself
 package main
 
 import (

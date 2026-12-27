@@ -13,10 +13,24 @@ func (r *router) registerResource(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/resource/load", r.handleResourceLoad)
 }
 
+type resourceLoadRequest struct {
+	Paths []string `json:"paths"` // Resource bundle directories to load; must contain at least one path.
+}
+
+// handleResourceLoad replaces the loaded resource with the requested bundles.
+//
+// @Summary Load resource bundles
+// @Description Clears the current resource and loads the provided bundle paths in order. The resource status becomes loading, then loaded or failed, with status.update broadcast over WebSocket. Returns 400 when no paths are given or any bundle fails to load.
+// @ID loadResource
+// @Tags resource
+// @Accept json
+// @Produce json
+// @Param body body resourceLoadRequest true "Resource bundle paths"
+// @Success 200 {object} response.Envelope "data is always null"
+// @Failure 400 {object} response.Envelope
+// @Router /api/resource/load [post]
 func (r *router) handleResourceLoad(w http.ResponseWriter, req *http.Request) {
-	var payload struct {
-		Paths []string `json:"paths"`
-	}
+	var payload resourceLoadRequest
 	if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
 		resourceLog.Warn().Err(err).Msg("load request: invalid json body")
 		response.Fail(w, http.StatusBadRequest, "invalid json body")

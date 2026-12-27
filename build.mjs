@@ -78,7 +78,7 @@ function step(n, total, msg) {
   );
 }
 
-const totalSteps = (buildFrontend ? 2 : 0) + (buildGo ? 1 : 0);
+const totalSteps = (buildFrontend ? 2 : 0) + (buildGo ? 2 : 0);
 let currentStep = 0;
 
 if (buildFrontend) {
@@ -116,6 +116,9 @@ if (buildFrontend) {
 
 // ── Step 3: Build Go binary ──
 if (buildGo) {
+  step(++currentStep, totalSteps, "Generating OpenAPI spec...");
+  run("node scripts/gen-openapi.mjs", ROOT);
+
   step(++currentStep, totalSteps, "Building Go binary...");
 
   const version = process.env.VERSION || "dev";

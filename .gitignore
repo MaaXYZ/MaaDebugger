@@ -36,6 +36,8 @@ plans/*
 
 # Go
 **/tmp/
+# Generated OpenAPI document (build artifact)
+server/internal/apidocs/openapi.json
 
 # bin
 **/bin/

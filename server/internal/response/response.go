@@ -12,6 +12,15 @@ type Envelope struct {
 	Data    any    `json:"data"`
 }
 
+// EnvelopeG is the typed form of Envelope. It is never used at runtime; it
+// exists so swag can generate a precise schema for the "data" field in
+// OpenAPI documentation.
+type EnvelopeG[T any] struct {
+	Succeed bool   `json:"succeed" example:"true"`
+	Msg     string `json:"msg" example:"ok"`
+	Data    T      `json:"data"`
+}
+
 func JSON(w http.ResponseWriter, status int, payload Envelope) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)

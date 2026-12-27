@@ -13,6 +13,18 @@ func (r *router) registerUpdate(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/update/check", r.handleCheckUpdate)
 }
 
+// handleCheckUpdate checks for a newer release.
+//
+// @Summary Check for updates
+// @Description Checks the configured release channel for a newer version. The showPre query parameter overrides the persisted updateSettings.showPreRelease setting.
+// @ID checkForUpdate
+// @Tags update
+// @Produce json
+// @Param showPre query boolean false "Whether to include pre-releases; defaults to the persisted setting"
+// @Success 200 {object} response.EnvelopeG[updater.CheckResult]
+// @Failure 400 {object} response.Envelope
+// @Failure 500 {object} response.Envelope
+// @Router /api/update/check [get]
 func (r *router) handleCheckUpdate(w http.ResponseWriter, req *http.Request) {
 	showPre := updater.LoadIncludePreRelease(r.deps.ConfigStore)
 	if raw := req.URL.Query().Get("showPre"); raw != "" {

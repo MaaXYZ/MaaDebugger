@@ -14,10 +14,10 @@ func validDisplayDimension(n int32) bool {
 
 // displayOptions uses the same mutually exclusive fields for PI imports and manual connections.
 type displayOptions struct {
-	ShortSide *int32  `json:"display_short_side,omitempty"`
-	LongSide  *int32  `json:"display_long_side,omitempty"`
-	Expand    []int32 `json:"display_expand,omitempty"`
-	Raw       bool    `json:"display_raw,omitempty"`
+	ShortSide *int32  `json:"display_short_side,omitempty" example:"720"` // Target short side in pixels (1-8192).
+	LongSide  *int32  `json:"display_long_side,omitempty" example:"1280"` // Target long side in pixels (1-8192).
+	Expand    []int32 `json:"display_expand,omitempty"`                   // Target width and height; exactly two values (1-8192 each).
+	Raw       bool    `json:"display_raw,omitempty"`                      // Use the raw screenshot size.
 }
 
 func (d displayOptions) screenshotOption() (maa.ScreenshotOption, error) {

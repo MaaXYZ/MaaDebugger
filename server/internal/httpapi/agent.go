@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
+	"github.com/MaaXYZ/MaaDebugger/internal/maaservice"
 	"github.com/MaaXYZ/MaaDebugger/internal/response"
 	"github.com/MaaXYZ/MaaDebugger/internal/ws"
 )
@@ -14,10 +15,24 @@ func (r *router) registerAgent(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/agent/list", r.handleAgentList)
 }
 
+type agentIdentifierRequest struct {
+	Identifier string `json:"identifier" example:"my-agent"` // Agent identifier.
+}
+
+// handleAgentConnect connects an agent client.
+//
+// @Summary Connect agent
+// @Description Starts and connects an agent client for the identifier. A resource must already be loaded. On success agent.update is broadcast over WebSocket; failures return 400.
+// @ID connectAgent
+// @Tags agent
+// @Accept json
+// @Produce json
+// @Param body body agentIdentifierRequest true "Agent identifier"
+// @Success 200 {object} response.Envelope "data is always null"
+// @Failure 400 {object} response.Envelope
+// @Router /api/agent/connect [post]
 func (r *router) handleAgentConnect(w http.ResponseWriter, req *http.Request) {
-	var payload struct {
-		Identifier string `json:"identifier"`
-	}
+	var payload agentIdentifierRequest
 	if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
 		response.Fail(w, http.StatusBadRequest, "invalid json body")
 		return
@@ -43,10 +58,20 @@ func (r *router) handleAgentConnect(w http.ResponseWriter, req *http.Request) {
 	response.OK(w, nil)
 }
 
+// handleAgentDisconnect disconnects an agent client.
+//
+// @Summary Disconnect agent
+// @Description Disconnects the agent client for the identifier, if present, and broadcasts agent.update.
+// @ID disconnectAgent
+// @Tags agent
+// @Accept json
+// @Produce json
+// @Param body body agentIdentifierRequest true "Agent identifier"
+// @Success 200 {object} response.Envelope "data is always null"
+// @Failure 400 {object} response.Envelope
+// @Router /api/agent/disconnect [post]
 func (r *router) handleAgentDisconnect(w http.ResponseWriter, req *http.Request) {
-	var payload struct {
-		Identifier string `json:"identifier"`
-	}
+	var payload agentIdentifierRequest
 	if err := json.NewDecoder(req.Body).Decode(&payload); err != nil {
 		response.Fail(w, http.StatusBadRequest, "invalid json body")
 		return
@@ -63,6 +88,16 @@ func (r *router) handleAgentDisconnect(w http.ResponseWriter, req *http.Request)
 	response.OK(w, nil)
 }
 
+// handleAgentList lists known agent clients.
+//
+// @Summary List agents
+// @Description Returns all known agent clients and their connection status.
+// @ID listAgents
+// @Tags agent
+// @Produce json
+// @Success 200 {object} response.EnvelopeG[[]maaservice.AgentInfo]
+// @Router /api/agent/list [get]
 func (r *router) handleAgentList(w http.ResponseWriter, _ *http.Request) {
-	response.OK(w, r.deps.AgentService.List())
+	var agents []maaservice.AgentInfo = r.deps.AgentService.List()
+	response.OK(w, agents)
 }
