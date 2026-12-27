@@ -3,7 +3,7 @@ name: npm Nightly
 on:
   push:
     branches:
-      - "rft/nodejs"
+      - "v2"
     tags-ignore:
       - "**"
     paths:
