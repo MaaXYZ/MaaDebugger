@@ -6,8 +6,25 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/MaaXYZ/MaaDebugger/internal/platform"
 	"github.com/MaaXYZ/MaaDebugger/internal/response"
 )
+
+func (r *router) registerSystem(mux *http.ServeMux) {
+	mux.HandleFunc("GET /api/system/uac", r.handleSystemUAC)
+	mux.HandleFunc("GET /api/system/locale", r.handleLocale)
+}
+
+func (r *router) handleSystemUAC(w http.ResponseWriter, _ *http.Request) {
+	enabled, err := platform.UACEnabled()
+	if err != nil {
+		httpLog.Error().Err(err).Msg("read windows UAC status failed")
+		response.Fail(w, http.StatusInternalServerError, "read windows UAC status failed")
+		return
+	}
+
+	response.OK(w, enabled)
+}
 
 // supportedLocaleBases 将 Accept-Language 中的基础语言映射到界面 locale。
 // 新增界面语言时在此注册即可，例如 "ja": "ja"。

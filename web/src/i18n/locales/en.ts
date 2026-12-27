@@ -9,7 +9,7 @@
  *   1. create `locales/<code>.ts` exporting an object with the same shape;
  *   2. register it in `../index.ts` (`messages` + `localeOptions`);
  *   3. add its base language to `supportedLocaleBases` in
- *      `server/internal/httpapi/locale.go`.
+ *      `server/internal/httpapi/system.go`.
  */
 export default {
   app: {

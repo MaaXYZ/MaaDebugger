@@ -8,7 +8,7 @@ import { applyLocale, guessInitialLocale, type LocaleChoice, type LocaleCode } f
  *
  * - `choice`：用户的显式选择（"auto" 表示交给后端检测），通过 persist 插件持久化到
  *   后端配置文件（config["locale"]）。
- * - `effective` / `source`：后端 GET /api/locale 解析出的最终生效语言（瞬态字段，不持久化）。
+ * - `effective` / `source`：后端 GET /api/system/locale 解析出的最终生效语言（瞬态字段，不持久化）。
  *
  * 启动流程：应用挂载前调用 `apply()`，由后端决定默认语言（用户持久化选择优先，
  * 否则按 Accept-Language 检测，失败回退英语）。

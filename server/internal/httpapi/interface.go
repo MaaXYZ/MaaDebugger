@@ -15,6 +15,10 @@ import (
 
 var interfaceParseLog = logger.For(logger.ComponentInterface)
 
+func (r *router) registerInterface(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/interface/parse", r.handleInterfaceParse)
+}
+
 type parseInterfaceRequest struct {
 	Path string `json:"path"`
 }
