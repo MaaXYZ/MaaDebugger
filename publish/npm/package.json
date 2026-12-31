@@ -35,7 +35,8 @@
     "maa",
     "debugger",
     "automation",
-    "desktop"
+    "desktop",
+    "cli"
   ],
   "author": "MaaXYZ",
   "license": "MIT",
