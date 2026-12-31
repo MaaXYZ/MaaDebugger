@@ -1,6 +1,6 @@
 [project]
 name = "MaaDebugger"
-version = "v1.20.1"
+version = "v1.21.0"
 description = "MaaDebugger"
 authors = [{ name = "MaaXYZ" }]
 dependencies = [
