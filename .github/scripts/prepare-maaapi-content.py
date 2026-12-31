@@ -36,7 +36,6 @@ subprocess.run(
     f"payload={json.dumps(
         {"pre": PRE, "release": RELEASE, "nightly": NIGHTLY},
         ensure_ascii=False,
-        encoding="utf-8",
     )}",
     '>> "$GITHUB_OUTPUT"',
     shell=True,
