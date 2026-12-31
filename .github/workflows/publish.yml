@@ -1,0 +1,103 @@
+name: Publish
+
+on:
+  push:
+    branches:
+      - "v2"
+    tags:
+      - "v*"
+    paths:
+      - ".github/workflows/**"
+      - "build.mjs"
+      - "publish/**"
+      - "server/**"
+      - "web/**"
+      - "README.md"
+      - "LICENSE"
+
+jobs:
+  metadata:
+    uses: ./.github/workflows/metadata.yml
+
+  build:
+    needs: metadata
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.metadata.outputs.version }}
+      commit_sha: ${{ needs.metadata.outputs.commit_sha }}
+      build_time: ${{ needs.metadata.outputs.build_time }}
+
+  npm_nightly:
+    # 调试 ci 期间跳过 nightly 发布
+    # if: ${{ needs.metadata.outputs.is_nightly == 'true' }}
+    if: false
+    needs: [metadata, build]
+    uses: ./.github/workflows/npm-publish.yml
+    with:
+      # nightly 版本由当前 tag + commit_sha 组成
+      version: ${{ needs.metadata.outputs.commit_sha }}
+      current_tag: ${{ needs.metadata.outputs.current_tag }}
+      tag: nightly
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  npm_publish:
+    if: ${{ needs.metadata.outputs.is_release == 'true' || needs.metadata.outputs.is_preRelease == 'true' }}
+    needs: [metadata, build]
+    uses: ./.github/workflows/npm-publish.yml
+    with:
+      version: ${{ needs.metadata.outputs.version }}
+      tag: ${{ needs.metadata.outputs.is_preRelease == 'true' && 'preRelease' || 'release' }}
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  pip_publish:
+    if: ${{ needs.metadata.outputs.is_release == 'true' || needs.metadata.outputs.is_preRelease == 'true' }}
+    needs: [metadata, build]
+    uses: ./.github/workflows/pip-publish.yml
+    with:
+      version: ${{ needs.metadata.outputs.version }}
+      commit_sha: ${{ needs.metadata.outputs.commit_sha }}
+      build_time: ${{ needs.metadata.outputs.build_time }}
+    secrets:
+      PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+
+  github_publish:
+    needs: [metadata, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Generate Changelog
+        id: changelog
+        if: ${{ needs.metadata.outputs.is_release == 'true' || needs.metadata.outputs.is_preRelease == 'true' }}
+        uses: orhun/git-cliff-action@v4.4.2
+        with:
+          config: .github/cliff.toml
+          args: -vv --latest --strip header
+
+      - name: Create Release
+        if: ${{ needs.metadata.outputs.is_release == 'true' || needs.metadata.outputs.is_preRelease == 'true' }}
+        uses: softprops/action-gh-release@v2.2.2
+        with:
+          body: ${{ steps.changelog.outputs.content }}
+          prerelease: ${{ needs.metadata.outputs.is_preRelease == 'true' }}
+
+      - name: Prepare MaaAPI
+        id: maaapi
+        env:
+          VERSION: ${{needs.metadata.outputs.version}}
+          TIMESTAMP: ${{needs.metadata.outputs.build_time}}
+          IS_RELEASE: ${{needs.metadata.outputs.is_release}}
+          IS_PRERELEASE: ${{needs.metadata.outputs.is_preRelease}}
+          CHANGELOG: ${{ steps.changelog.outputs.content }}
+        run: |
+          python3 .github/scripts/prepare-maaapi-content.py
+
+      - name: Trigger MaaAPI
+        uses: peter-evans/repository-dispatch@v4
+        with:
+          token: ${{ secrets.MAA_API_TOKEN }}
+          repository: MaaXYZ/MaaFwAPI
+          event-type: MaaDebugger-Workflow
+          client-payload: ${{ steps.maaapi.outputs.payload}}

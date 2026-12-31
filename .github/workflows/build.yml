@@ -1,33 +1,15 @@
 name: Build
 
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: Build version
-        required: true
-        type: string
-      commit_sha:
-        description: Git commit SHA
-        required: true
-        type: string
-      build_time:
-        description: Unix timestamp of build time
-        required: true
-        type: string
-
   workflow_call:
     inputs:
       version:
-        description: Build version
         required: true
         type: string
       commit_sha:
-        description: Git commit SHA
         required: true
         type: string
       build_time:
-        description: Unix timestamp of build time
         required: true
         type: string
 
@@ -114,6 +96,10 @@ jobs:
       VERSION: ${{ inputs.version }}
       COMMIT_SHA: ${{ inputs.commit_sha }}
       BUILD_TIME: ${{ inputs.build_time }}
+      # ci 中自行填充
+      MAAFW_VERSION:
+      ARTIFACT_NAME:
+      PACKAGE_PATH:
 
     steps:
       - uses: actions/checkout@v6

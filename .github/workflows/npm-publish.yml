@@ -1,43 +1,33 @@
 name: npm Nightly
 
 on:
-  push:
-    branches:
-      - "v2"
-    tags-ignore:
-      - "**"
-    paths:
-      - ".github/workflows/**"
-      - "build.mjs"
-      - "publish/**"
-      - "server/**"
-      - "web/**"
-      - "README.md"
-      - "LICENSE"
-  workflow_dispatch:
-
-concurrency:
-  group: npm-nightly-${{ github.ref }}
-  cancel-in-progress: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+      tag: # release | preRelease | nightly
+        type: string
+        required: true
+      current_tag:
+        # only for nightly
+        type: string
+        required: false
+    secrets:
+      NPM_TOKEN:
+        required: true
+env:
+  # release -> latest；preRelease / nightly 直接作为 dist-tag
+  RELEASE_CHANNEL: ${{ inputs.tag == 'release' && 'latest' || inputs.tag }}
+  RELEASE_VERSION: ${{ inputs.version }}
+  CURRENT_TAG: ${{ inputs.current_tag }}
 
 jobs:
-  metadata:
-    uses: ./.github/workflows/metadata.yml
-
-  build:
-    needs: metadata
-    uses: ./.github/workflows/build.yml
-    with:
-      version: ${{ needs.metadata.outputs.version }}
-      commit_sha: ${{ needs.metadata.outputs.commit_sha }}
-      build_time: ${{ needs.metadata.outputs.build_time }}
-
-  prepare-npm-nightly:
-    name: Package npm nightly
-    needs: build
+  prepare:
+    name: Package npm
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - artifact_name: MaaDebugger-win-x86_64
@@ -85,7 +75,7 @@ jobs:
           name: ${{ matrix.artifact_name }}
           path: .artifacts/platform
 
-      - name: Prepare npm nightly package
+      - name: Prepare npm package
         shell: bash
         run: |
           rm -rf dist/platform .artifacts/platform/extracted
@@ -123,15 +113,13 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.artifact_id }}
+          name: npm-${{ inputs.tag }}-${{ matrix.artifact_id }}
           path: dist/platform
           if-no-files-found: error
 
-  package-npm-nightly:
-    name: Package maa-debugger nightly
-    needs: build
+  package:
+    name: Package maa-debugger
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v6
 
@@ -153,27 +141,39 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: maa-debugger
+          name: npm-${{ inputs.tag }}-maa-debugger
           path: dist/main
           if-no-files-found: error
 
   merge-npm-nightly-artifacts:
     name: Merge nodejs nightly artifacts
     needs:
-      - prepare-npm-nightly
-      - package-npm-nightly
+      - prepare
+      - package
     runs-on: ubuntu-latest
 
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: "*"
-          path: assets/pkgs-nodejs
+          pattern: npm-${{ inputs.tag }}-maa-debugger*
+          path: .artifacts/npm-packages
           merge-multiple: false
+
+      - name: Normalize artifact directories
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf assets/pkgs-nodejs
+          mkdir -p assets/pkgs-nodejs
+          shopt -s nullglob
+          for dir in .artifacts/npm-packages/npm-${{ inputs.tag }}-*/; do
+            name="$(basename "${dir}")"
+            mv "${dir}" "assets/pkgs-nodejs/${name#npm-${{ inputs.tag }}-}"
+          done
 
       - uses: actions/upload-artifact@v7
         with:
-          name: pkgs-nodejs
+          name: npm-${{ inputs.tag }}-pkgs-nodejs
           path: assets/pkgs-nodejs
           if-no-files-found: error
 
@@ -181,17 +181,13 @@ jobs:
     name: Publish npm nightly
     needs:
       - merge-npm-nightly-artifacts
-      - metadata
     runs-on: ubuntu-latest
-    permissions:
-      id-token: write
-
     steps:
       - uses: actions/checkout@v6
 
       - uses: actions/download-artifact@v8
         with:
-          name: pkgs-nodejs
+          name: npm-${{ inputs.tag }}-pkgs-nodejs
           path: assets/pkgs-nodejs
 
       - name: Restore UNIX executable permissions before publish
@@ -204,22 +200,6 @@ jobs:
         with:
           access: public
           path: assets/pkgs-nodejs
-          tag: latest
+          tag: ${{ env.RELEASE_CHANNEL }}
           dry-run: false
           token: ${{ secrets.NPM_TOKEN }}
-
-      - name: Trigger MaaAPI
-        uses: peter-evans/repository-dispatch@v4
-        with:
-          token: ${{ secrets.MAA_API_TOKEN }}
-          repository: MaaXYZ/MaaFwAPI
-          event-type: MaaDebugger-Nightly
-          client-payload: |-
-            {
-              "nightly": {
-                "version": "${{ github.sha }}",
-                "timestamp": "${{ needs.metadata.outputs.build_time }}"
-              },
-              "pre": {},
-              "release": {}
-            }

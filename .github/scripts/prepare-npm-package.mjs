@@ -12,17 +12,19 @@ function getRequiredEnv(name) {
 }
 
 function getReleaseChannel() {
-  return process.env.RELEASE_CHANNEL || "nightly";
+  const channel = process.env.RELEASE_CHANNEL || "nightly";
+  return channel === "release" ? "latest" : channel;
 }
 
 function getPackageVersion(channel) {
   if (channel === "nightly") {
-    const sha = process.env.GITHUB_SHA;
-    return `0.1.0-nightly.${sha}`;
+    const currentTag = getRequiredEnv("CURRENT_TAG").replace(/^v/i, "");
+    const sha = getRequiredEnv("RELEASE_VERSION").replace(/^v/i, "");
+    return `${currentTag}-nightly.${sha}`;
   }
 
-  if (channel === "latest") {
-    return getRequiredEnv("RELEASE_VERSION");
+  if (channel === "latest" || channel === "preRelease") {
+    return getRequiredEnv("RELEASE_VERSION").replace(/^v/i, "");
   }
 
   throw new Error(`Unsupported RELEASE_CHANNEL: ${channel}`);
@@ -54,8 +56,7 @@ function main() {
   pkg.publishConfig = buildPublishConfig(channel);
 
   if (pkg?.dependencies?.["@maaxyz/maa-node"]) {
-    pkg.dependencies["@maaxyz/maa-node"] =
-      getRequiredEnv("MAAFW_VERSION").substring(1);
+    pkg.dependencies["@maaxyz/maa-node"] = getRequiredEnv("MAAFW_VERSION").substring(1);
   }
   if (targetOS) {
     pkg.os = [targetOS];

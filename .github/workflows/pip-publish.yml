@@ -1,0 +1,119 @@
+name: pip publish
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      commit_sha:
+        required: true
+        type: string
+      build_time:
+        required: true
+        type: string
+    secrets:
+      PYPI_TOKEN:
+        required: true
+
+jobs:
+  prepare-pypi:
+    name: Prepare PyPI package (${{ matrix.artifact_name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - artifact_name: MaaDebugger-win-x86_64
+            bin_name: MaaDebugger.exe
+            target_os: win32
+            platform_tag: win_amd64
+          - artifact_name: MaaDebugger-win-aarch64
+            bin_name: MaaDebugger.exe
+            target_os: win32
+            platform_tag: win_arm64
+          - artifact_name: MaaDebugger-linux-x86_64
+            bin_name: MaaDebugger
+            target_os: linux
+            platform_tag: manylinux_2_17_x86_64
+          - artifact_name: MaaDebugger-linux-aarch64
+            bin_name: MaaDebugger
+            target_os: linux
+            platform_tag: manylinux_2_17_aarch64
+          - artifact_name: MaaDebugger-macos-x86_64
+            bin_name: MaaDebugger
+            target_os: darwin
+            platform_tag: macosx_10_9_x86_64
+          - artifact_name: MaaDebugger-macos-aarch64
+            bin_name: MaaDebugger
+            target_os: darwin
+            platform_tag: macosx_11_0_arm64
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: .artifacts/platform
+
+      - uses: actions/setup-python@v5
+
+      - name: Install build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build wheel tomlkit packaging pdm-backend
+
+      - name: Prepare package
+        shell: bash
+        env:
+          ARTIFACT_DIR: .artifacts/platform
+          ARTIFACT_NAME: ${{ matrix.artifact_name }}
+          BIN_NAME: ${{ matrix.bin_name }}
+          TARGET_OS: ${{ matrix.target_os }}
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          source publish/.env
+          if [[ -z "${MAAFW_VERSION:-}" ]]; then
+            echo "MAAFW_VERSION is empty in publish/.env" >&2
+            exit 1
+          fi
+
+          export MAAFW_VERSION
+          python .github/scripts/prepare-pip-package.py
+
+      - name: Build wheel
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m build --wheel --no-isolation --outdir dist publish/pypi
+          wheel tags --remove --python-tag py3 --abi-tag none --platform-tag "${{ matrix.platform_tag }}" dist/*.whl
+          ls -l dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pypi-${{ matrix.artifact_name }}
+          path: dist
+          if-no-files-found: error
+
+  publish-pypi:
+    name: Publish PyPI
+    needs:
+      - prepare-pypi
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: pypi-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          password: ${{ secrets.PYPI_TOKEN }}
+          packages-dir: dist
+          attestations: false

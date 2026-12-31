@@ -1,31 +1,39 @@
 name: Metadata
 
 on:
-  workflow_dispatch:
   workflow_call:
     outputs:
       version:
-        description: Build version
-        value: ${{ jobs.prepare-build-metadata.outputs.version }}
+        value: ${{ jobs.metadata.outputs.version }}
       commit_sha:
-        description: Git commit SHA
-        value: ${{ jobs.prepare-build-metadata.outputs.commit_sha }}
+        value: ${{ jobs.metadata.outputs.commit_sha }}
       build_time:
-        description: Unix timestamp of build time
-        value: ${{ jobs.prepare-build-metadata.outputs.build_time }}
-      is_prerelease:
-        description: Whether current tag is a prerelease tag
-        value: ${{ jobs.prepare-build-metadata.outputs.is_prerelease }}
+        value: ${{ jobs.metadata.outputs.build_time }}
+      is_preRelease:
+        value: ${{ jobs.metadata.outputs.is_preRelease }}
+      is_release:
+        value: ${{ jobs.metadata.outputs.is_release }}
+      is_nightly:
+        value: ${{ jobs.metadata.outputs.is_nightly }}
+      current_tag:
+        value: ${{ jobs.metadata.outputs.current_tag }}
 
 jobs:
-  prepare-build-metadata:
+  metadata:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.metadata.outputs.version }}
       commit_sha: ${{ steps.metadata.outputs.commit_sha }}
       build_time: ${{ steps.metadata.outputs.build_time }}
-      is_prerelease: ${{ steps.metadata.outputs.is_prerelease }}
+      is_preRelease: ${{ steps.metadata.outputs.is_preRelease }}
+      is_release: ${{ steps.metadata.outputs.is_release }}
+      is_nightly: ${{ steps.metadata.outputs.is_nightly }}
+      current_tag: ${{ steps.metadata.outputs.current_tag }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
       - name: Prepare build metadata
         id: metadata
         shell: bash
@@ -33,6 +41,9 @@ jobs:
           VERSION="${GITHUB_REF_NAME}"
           COMMIT_SHA="${GITHUB_SHA}"
           IS_PRERELEASE="false"
+          IS_RELEASE="true"
+          IS_NIGHTLY="false"
+          CURRENT_TAG=""
 
           if [[ -z "${COMMIT_SHA}" ]]; then
             echo "GITHUB_SHA is empty" >&2
@@ -41,19 +52,34 @@ jobs:
 
           if [[ "${GITHUB_REF_TYPE}" != "tag" || -z "${VERSION}" ]]; then
             VERSION="${COMMIT_SHA}"
+            IS_NIGHTLY="true"
+            IS_RELEASE="false"
+            CURRENT_TAG="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
+            if [[ -z "${CURRENT_TAG}" ]]; then
+              echo "Failed to determine current version tag" >&2
+              exit 1
+            fi
           else
+            CURRENT_TAG="${VERSION}"
             TAG_LOWER="$(echo "${VERSION}" | tr '[:upper:]' '[:lower:]')"
             if [[ "${TAG_LOWER}" =~ (alpha|beta|canary|rc) ]]; then
               IS_PRERELEASE="true"
+              IS_RELEASE="false"
             fi
           fi
 
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "commit_sha=${COMMIT_SHA}" >> "$GITHUB_OUTPUT"
           echo "build_time=$(date +%s)" >> "$GITHUB_OUTPUT"
-          echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "is_preRelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+          echo "is_release=${IS_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "is_nightly=${IS_NIGHTLY}" >> "$GITHUB_OUTPUT"
+          echo "current_tag=${CURRENT_TAG}" >> "$GITHUB_OUTPUT"
 
           echo "version=${VERSION}"
           echo "commit_sha=${COMMIT_SHA}"
           echo "build_time=$(date +%s)"
-          echo "is_prerelease=${IS_PRERELEASE}"
+          echo "is_preRelease=${IS_PRERELEASE}"
+          echo "is_release=${IS_RELEASE}"
+          echo "is_nightly=${IS_NIGHTLY}"
+          echo "current_tag=${CURRENT_TAG}"
