@@ -16,11 +16,10 @@
 
 </div>
 
-> [!NOTE]
-> 我们目前正在重构 MaaDebugger ，你可以前往 https://github.com/MaaXYZ/MaaDebugger/issues/163 来了解详情。\
-> 你可以使用 `npx @weinibuliu/maa-debugger@latest` 获取早期预览版。
+> [!CAUTION]
+> 本分支已不再维护。请前往 [v2](https://github.com/MaaXYZ/MaaDebugger/tree/v2) 分支获取更新。
 
-## 需求版本
+## 需求版本 
 
 - Python >= 3.9,<= 3.13
 - nicegui >= 2.21,< 3.0

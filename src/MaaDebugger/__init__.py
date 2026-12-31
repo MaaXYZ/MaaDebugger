@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -16,6 +17,8 @@ from .assets import FAVICON_PATH
 
 APP_TITLE = f"Maa Debugger (v{version})"
 
+REPO_URL = "https://github.com/MaaXYZ/MaaDebugger"
+DEPRECATION_LABEL = f"This version is deprecated! Please see {REPO_URL} to get newest version."
 
 class MaaDebugger:
     @classmethod
@@ -46,18 +49,19 @@ class MaaDebugger:
             print("WARNING: All devices in the LAN can access MaaDebugger.")
 
         index_page.main()
-        ui.timer(2, update_checker.main, once=True)  # Check update
+        # 由于 v2 版本发布，v1 版本不再检查更新
+        # ui.timer(2, update_checker.main, once=True) 
         app.on_exception(on_exception)
 
-        ui.notification(
-            "The MaaDebugger is deprecated! Please see https://github.com/MaaXYZ/MaaDebugger/issues/163 to learn more.",
-            timeout=None,
-            position="bottom-right",
-            type="warning",
-            # on_dismiss=lambda: ui.navigate.to(
-            #    "https://github.com/MaaXYZ/MaaDebugger/issues/163"
-            # ),
-        )
+        if not os.getenv("MAADBG_IGNORE_V2"):
+            ui.notification(
+                f"This version is deprecated! Please see {REPO_URL} to get newest version.",
+                timeout=None,
+                position="bottom-right",
+                type="negative",
+                close_button=True,
+                on_dismiss=lambda: ui.navigate.to(REPO_URL, new_tab=True),
+            )            
 
         ui.run(
             title=APP_TITLE,
