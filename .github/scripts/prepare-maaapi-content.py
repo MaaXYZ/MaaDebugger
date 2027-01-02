@@ -2,7 +2,6 @@
 
 import os
 import json
-import subprocess
 
 VERSION = os.getenv("VERSION")
 TIMESTAMP = os.getenv("TIMESTAMP")
@@ -31,12 +30,10 @@ else:
         "timestamp": TIMESTAMP,
     }
 
-subprocess.run(
-    "echo",
-    f"payload={json.dumps(
-        {"pre": PRE, "release": RELEASE, "nightly": NIGHTLY},
-        ensure_ascii=False,
-    )}",
-    '>> "$GITHUB_OUTPUT"',
-    shell=True,
+payload = json.dumps(
+    {"pre": PRE, "release": RELEASE, "nightly": NIGHTLY},
+    ensure_ascii=False,
 )
+
+with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+    f.write(f"payload={payload}\n")
