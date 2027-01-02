@@ -34,5 +34,6 @@
     "typescript": "^6.0.3",
     "vite": "^8.2.0",
     "vue-tsc": "^3.3.7"
-  }
+  },
+  "packageManager": "pnpm@12.31.0"
 }
