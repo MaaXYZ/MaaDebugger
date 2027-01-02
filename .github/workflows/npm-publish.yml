@@ -1,4 +1,4 @@
-name: npm Nightly
+name: npm Publish
 
 on:
   workflow_call:

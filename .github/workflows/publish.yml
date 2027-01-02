@@ -31,7 +31,9 @@ jobs:
     # 调试 ci 期间跳过 nightly 发布
     # if: ${{ needs.metadata.outputs.is_nightly == 'true' }}
     if: false
-    needs: [metadata, build]
+    needs:
+      - metadata
+      - build
     uses: ./.github/workflows/npm-publish.yml
     with:
       # nightly 版本由当前 tag + commit_sha 组成
@@ -43,7 +45,9 @@ jobs:
 
   npm_publish:
     if: ${{ needs.metadata.outputs.is_release == 'true' || needs.metadata.outputs.is_preRelease == 'true' }}
-    needs: [metadata, build]
+    needs:
+      - metadata
+      - build
     uses: ./.github/workflows/npm-publish.yml
     with:
       version: ${{ needs.metadata.outputs.version }}
@@ -53,7 +57,9 @@ jobs:
 
   pip_publish:
     if: ${{ needs.metadata.outputs.is_release == 'true' || needs.metadata.outputs.is_preRelease == 'true' }}
-    needs: [metadata, build]
+    needs:
+      - metadata
+      - build
     uses: ./.github/workflows/pip-publish.yml
     with:
       version: ${{ needs.metadata.outputs.version }}
@@ -63,7 +69,9 @@ jobs:
       PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
 
   github_publish:
-    needs: [metadata, build]
+    needs:
+      - metadata
+      - build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

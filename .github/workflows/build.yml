@@ -14,7 +14,7 @@ on:
         type: string
 
 jobs:
-  build-frontend:
+  frontend:
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version }}
@@ -23,15 +23,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/setup@v3
         with:
-          version: 10.30
-
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: pnpm
-          cache-dependency-path: web/pnpm-lock.yaml
+          cache: true
+          install: false # build.mjs 会执行 pnpm install --frozen-lockfile 因此工作流中无需执行 install
+          working-directory: web
 
       - name: Build frontend
         run: |
@@ -43,9 +39,9 @@ jobs:
           path: server/frontend/dist
           if-no-files-found: error
 
-  build:
+  bin:
     needs:
-      - build-frontend
+      - frontend
     strategy:
       fail-fast: false
       matrix:
