@@ -68,9 +68,9 @@ jobs:
             bin_name: MaaDebugger
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ matrix.artifact_name }}
           path: .artifacts/platform
@@ -111,7 +111,7 @@ jobs:
           TARGET_CPU="${{ matrix.cpu }}" \
           node .github/scripts/prepare-npm-package.mjs
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-${{ inputs.tag }}-${{ matrix.artifact_id }}
           path: dist/platform
@@ -121,7 +121,7 @@ jobs:
     name: Package maa-debugger
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Prepare main nightly package
         shell: bash
@@ -139,7 +139,7 @@ jobs:
           MAAFW_VERSION="${MAAFW_VERSION}" \
           node .github/scripts/prepare-npm-package.mjs
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-${{ inputs.tag }}-maa-debugger
           path: dist/main
@@ -153,7 +153,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: npm-${{ inputs.tag }}-maa-debugger*
           path: .artifacts/npm-packages
@@ -171,7 +171,7 @@ jobs:
             mv "${dir}" "assets/pkgs-nodejs/${name#npm-${{ inputs.tag }}-}"
           done
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-${{ inputs.tag }}-pkgs-nodejs
           path: assets/pkgs-nodejs
@@ -183,9 +183,9 @@ jobs:
       - merge-npm-nightly-artifacts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: npm-${{ inputs.tag }}-pkgs-nodejs
           path: assets/pkgs-nodejs

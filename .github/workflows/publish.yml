@@ -74,19 +74,19 @@ jobs:
       - build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Generate Changelog
         id: changelog
         if: ${{ needs.metadata.outputs.is_release == 'true' || needs.metadata.outputs.is_preRelease == 'true' }}
-        uses: orhun/git-cliff-action@v4.4.2
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
         with:
           config: .github/cliff.toml
           args: -vv --latest --strip header
 
       - name: Create Release
         if: ${{ needs.metadata.outputs.is_release == 'true' || needs.metadata.outputs.is_preRelease == 'true' }}
-        uses: softprops/action-gh-release@v2.2.2
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           body: ${{ steps.changelog.outputs.content }}
           prerelease: ${{ needs.metadata.outputs.is_preRelease == 'true' }}
@@ -103,7 +103,7 @@ jobs:
           python3 .github/scripts/prepare-maaapi-content.py
 
       - name: Trigger MaaAPI
-        uses: peter-evans/repository-dispatch@v4
+        uses: peter-evans/repository-dispatch@3f40440ec41d4ddbb8d5547227de8c83cd0ca85d # v4.0.2
         with:
           token: ${{ secrets.MAA_API_TOKEN }}
           repository: MaaXYZ/MaaFwAPI
